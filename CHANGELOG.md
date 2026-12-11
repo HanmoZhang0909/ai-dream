@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.9 — 2026-11-20
+
+- Rendering fixes found while composing a Christmas-tree expression from the existing primitives:
+  - partial `transform` objects (e.g. only `scale`, no `rotate`) produced `rotate(NaNdeg)` and silently dropped the whole CSS transform — both the client and the MCP renderer now fall back to `scale 1 / rotate 0 / skew 0`; layers finally honour their scale/translate.
+  - radial layer gradients now use `circle closest-side` (corner clipping no longer leaves rectangular edges) and `haze` became a soft radial ellipse instead of a hard-edged vertical band.
+- Added `examples/v3/christmas.json`: a festive tree composed entirely from the open vocabulary (stacked green `blob` tiers, gold `ring` star, red `particles` ornaments, brown trunk, snow `particles`, expression + star keyframes), validated as the 8th cross-style fixture.
+- Known issue (documented): `gloss` highlights on heavily transparent, blurred layers can show a faint rectangular halo under software rasterization (the tree example therefore omits gloss); the field remains supported for GPU rendering and future overlay rework.
+
 ## 3.0.8 — 2026-11-20
 
 - Added `examples/v3/alive.json`: a "living" v3 example combining `grain` texture, `gloss` highlights and **both expression-level and per-layer `keyframes`** across four layers (blob/ring/particles/band) to produce breathing and clustering motion. The MCP iframe renderer now samples keyframes too (expression + layer, 6 s cycle), so the same scene can be captured at different times: probe `{tier:"L3", layers:4, primitives:["blob","ring","particles","band"], animated:true, degradations:0}` and two screenshots at t=0.9/3.3 differ as expected.

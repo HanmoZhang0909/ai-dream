@@ -134,4 +134,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run-ui-selftest.ps1 -Token
 - MCP iframe 渲染器补齐 keyframes 采样（表达级 + 层级，6 秒循环），同一场景在 t=0.9 与 t=3.3 渲染出可验证的差异（字节不同、视觉上光核大小/亮度变化）；
 - 协议检查扩展到 7 份 fixtures，并断言 alive 示例必须使用 grain/gloss/两类 keyframes。
 
+## 用现有架构拼一棵圣诞树（v3.0.9）
+
+- 只用开放词汇（blob/ring/particles/haze + transform/scale + keyframes）拼出节日树：叠层绿色树冠、金星、红色挂饰、棕色树干、雪点；新增 `examples/v3/christmas.json`（第 8 份 fixture）。
+- 过程中修掉两个真实渲染 bug：① 部分 `transform`（只给 scale 不给 rotate）产生 `rotate(NaNdeg)`，整条 CSS transform 被浏览器丢弃 → 客户端与 MCP 渲染器补默认值；② `radial-gradient(circle, …)` 用 farthest-corner 时在非正方形元素上会被矩形边界切断 → 改 `closest-side`，`haze` 改为径向椭圆雾。
+- 遗留：`gloss` 在"高度透明 + blur"的层上会在软件光栅化下出现淡矩形光晕（圣诞树示例因此不用 gloss），留待后续改用独立覆盖层实现。
+
 

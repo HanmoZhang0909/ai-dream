@@ -1,0 +1,196 @@
+{
+  "kind": "mood",
+  "schema": 3,
+  "name": "圣诞树",
+  "intensity": 0.84,
+  "palette": {
+    "base": "#050a14",
+    "core": "#f2fbff",
+    "tone": "#2f9e6a",
+    "spectrum": [
+      "#2f9e6a",
+      "#ffd76a",
+      "#ff5a5a",
+      "#8a5a3a"
+    ]
+  },
+  "seed": 1225,
+  "variation": 0.12,
+  "afterglow": {
+    "hold": 0.8,
+    "decay": 8
+  },
+  "keyframes": [
+    {
+      "at": 0,
+      "values": {
+        "scale": 0.99,
+        "opacity": 0.92
+      }
+    },
+    {
+      "at": 0.5,
+      "values": {
+        "scale": 1.015,
+        "opacity": 1
+      }
+    },
+    {
+      "at": 1,
+      "values": {
+        "scale": 0.99,
+        "opacity": 0.92
+      }
+    }
+  ],
+  "layers": [
+    {
+      "primitive": "haze",
+      "softness": 0.95,
+      "opacity": 0.1,
+      "paletteSlot": "spectrum0",
+      "transform": {
+        "translate": [
+          0,
+          0.3
+        ],
+        "scale": 1
+      },
+      "gloss": 0
+    },
+    {
+      "primitive": "blob",
+      "size": 0.2,
+      "softness": 0.5,
+      "opacity": 0.7,
+      "paletteSlot": "spectrum3",
+      "gloss": 0,
+      "transform": {
+        "translate": [
+          0,
+          0.33
+        ],
+        "scale": 0.09
+      }
+    },
+    {
+      "primitive": "blob",
+      "size": 0.5,
+      "softness": 0.85,
+      "opacity": 0.85,
+      "paletteSlot": "spectrum0",
+      "grain": 0.12,
+      "gloss": 0,
+      "transform": {
+        "translate": [
+          0,
+          0.14
+        ],
+        "scale": 0.3
+      }
+    },
+    {
+      "primitive": "blob",
+      "size": 0.42,
+      "softness": 0.82,
+      "opacity": 0.82,
+      "paletteSlot": "tone",
+      "grain": 0.1,
+      "gloss": 0,
+      "transform": {
+        "translate": [
+          0,
+          0.02
+        ],
+        "scale": 0.235
+      }
+    },
+    {
+      "primitive": "blob",
+      "size": 0.34,
+      "softness": 0.78,
+      "opacity": 0.8,
+      "paletteSlot": "spectrum0",
+      "gloss": 0,
+      "transform": {
+        "translate": [
+          0,
+          -0.1
+        ],
+        "scale": 0.17
+      }
+    },
+    {
+      "primitive": "particles",
+      "count": 3,
+      "size": 0.9,
+      "softness": 0.35,
+      "opacity": 0.85,
+      "paletteSlot": "spectrum2",
+      "gloss": 0,
+      "transform": {
+        "translate": [
+          0,
+          0.02
+        ],
+        "scale": 0.55
+      }
+    },
+    {
+      "primitive": "ring",
+      "size": 0.2,
+      "thickness": 0.05,
+      "softness": 0.12,
+      "opacity": 0.95,
+      "paletteSlot": "spectrum1",
+      "gloss": 0,
+      "transform": {
+        "translate": [
+          0,
+          -0.21
+        ],
+        "scale": 0.14
+      },
+      "keyframes": [
+        {
+          "at": 0,
+          "values": {
+            "opacity": 0.7
+          }
+        },
+        {
+          "at": 0.35,
+          "values": {
+            "opacity": 1
+          }
+        },
+        {
+          "at": 1,
+          "values": {
+            "opacity": 0.7
+          }
+        }
+      ]
+    },
+    {
+      "primitive": "particles",
+      "count": 3,
+      "size": 0.8,
+      "softness": 0.9,
+      "opacity": 0.55,
+      "paletteSlot": "core",
+      "transform": {
+        "translate": [
+          0,
+          -0.04
+        ],
+        "scale": 1.4
+      },
+      "gloss": 0
+    }
+  ],
+  "transition": {
+    "style": "dissolve",
+    "speed": "medium"
+  }
+}

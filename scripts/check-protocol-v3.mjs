@@ -69,7 +69,7 @@ function validate(value, spec, where) {
   }
 }
 
-const expectedFixtures = ['minimal.json', 'lyrical.json', 'geometric.json', 'symbolic.json', 'wild.json', 'gestural.json', 'alive.json']
+const expectedFixtures = ['minimal.json', 'lyrical.json', 'geometric.json', 'symbolic.json', 'wild.json', 'gestural.json', 'alive.json', 'christmas.json']
 const fixtureData = {}
 for (const name of expectedFixtures) {
   const file = path.join(fixturesDir, name)
@@ -127,6 +127,12 @@ if (!Array.isArray(alive.layers) || alive.layers.length < 4) problems.push('aliv
 if (!(alive.layers || []).some(layer => layer.grain > 0)) problems.push('alive.json should use grain')
 if (!(alive.layers || []).some(layer => layer.gloss > 0)) problems.push('alive.json should use gloss')
 if (!(alive.layers || []).some(layer => Array.isArray(layer.keyframes) && layer.keyframes.length >= 2)) problems.push('alive.json should use per-layer keyframes')
+
+const christmas = fixtureData['christmas.json'] || {}
+if (!Array.isArray(christmas.layers) || christmas.layers.length < 6) problems.push('christmas.json should compose at least six layers')
+if (!(christmas.layers || []).some(layer => layer.primitive === 'ring')) problems.push('christmas.json should keep a star-like ring')
+if (!Array.isArray(christmas.keyframes) || christmas.keyframes.length < 2) problems.push('christmas.json should use keyframes')
+if (!(christmas.layers || []).some(layer => layer.transform && layer.transform.scale < 0.5)) problems.push('christmas.json should shape the tree with scaled layers')
 }
 
 // Downgrade matrix must stay documented (these rows are the compatibility promise).
