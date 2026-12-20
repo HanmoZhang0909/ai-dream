@@ -42,6 +42,18 @@
       },
       "versions": [
         {
+          "version": "3.0.10",
+          "publishTimestamp": 1795120000,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/HanmoZhang0909/ai-dream",
+            "commit": "40509f3e9b2a8360349d236d0f259bf06bc0bc24"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.3"
+          }
+        },
+        {
           "version": "3.0.9",
           "publishTimestamp": 1795068000,
           "source": {
