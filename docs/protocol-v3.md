@@ -119,7 +119,7 @@ v3 主版本；字段只增不删；未知字段忽略；未知枚举走降级�
 5. `wild.json` —— **故意使用未注册 primitive 名 + keyframes + 极端参数**，验证"不认识也能降级渲染、程序不崩"；
 6. `gestural.json` —— 方向原语 `lean/reach/contract` + `gloss` 高光 + `afterglow` 余韵（L2 手势型 AI）；
 7. `alive.json` —— `grain` 纹理 + `gloss` 高光 + **表达级与层级 `keyframes` 同时生效**（L3），4 层组合出会呼吸/聚散的生命感。
-8. `christmas.json` —— 只用现有原语拼出的节日树：叠层绿色 `blob` 树冠、金色 `ring` 星、红色 `particles` 挂饰、棕色树干、白色雪点与闪烁 keyframes。
+8. `christmas.json` —— 只用现有原语拼出的节日树：三层绿色 `band` 树冠、金色 `ring` 星 + 两道 `band` 星芒、金色 `lines` 光丝、金色 `particles` 雪尘与呼吸 keyframes。
 
 CI 校验 schema、合法引用与降级期望；渲染截图在 GUI 轮次补齐。
 

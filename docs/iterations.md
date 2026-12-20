@@ -140,4 +140,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run-ui-selftest.ps1 -Token
 - 过程中修掉两个真实渲染 bug：① 部分 `transform`（只给 scale 不给 rotate）产生 `rotate(NaNdeg)`，整条 CSS transform 被浏览器丢弃 → 客户端与 MCP 渲染器补默认值；② `radial-gradient(circle, …)` 用 farthest-corner 时在非正方形元素上会被矩形边界切断 → 改 `closest-side`，`haze` 改为径向椭圆雾。
 - 遗留：`gloss` 在"高度透明 + blur"的层上会在软件光栅化下出现淡矩形光晕（圣诞树示例因此不用 gloss），留待后续改用独立覆盖层实现。
 
+## 圣诞树·华丽版（v3.0.10）
+
+- 用户反馈"不好看，弄好看华丽点"后重做构图：三层发光绿色 `band` 叠成光带树、金色 `ring` 星 + 两道 `band` 星芒、金色 `lines` 光丝、金色 `particles` 雪尘、`screen` 混合提亮、呼吸/闪烁 keyframes；竖版/横版都验证。
+- 顺手修：`mask` 径向渐变改 `closest-side`（去矩形边）、`haze` 改径向椭圆、`lines` 改为尊重 `paletteSlot`（之前固定用 tone 导致金色光丝发绿）。
+
 

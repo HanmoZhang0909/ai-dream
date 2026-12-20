@@ -776,10 +776,10 @@ window.__ModuleLoader__.load({
         return 'conic-gradient(from ' + angle + 'deg, transparent 0%, ' + spectrum1 + ' 18%, transparent 36%, ' + core + ' 62%, transparent 100%)'
       }
       if (layer.primitive === 'lines') {
-        return 'repeating-linear-gradient(' + (angle || 100) + 'deg, transparent 0 14px, ' + tone + ' 15px 16px, transparent 17px 30px)'
+        return 'repeating-linear-gradient(' + (angle || 100) + 'deg, transparent 0 14px, ' + core + ' 15px 16px, transparent 17px 30px)'
       }
       if (layer.primitive === 'haze') {
-        return 'radial-gradient(ellipse at 50% 55%, ' + tone + ' 0%, transparent 72%)'
+        return 'radial-gradient(ellipse closest-side, ' + tone + ' 0%, transparent 96%)'
       }
       if (layer.primitive === 'particles') {
         return 'radial-gradient(circle at 28% 36%, ' + core + ' 0 1.5px, transparent 2.5px), radial-gradient(circle at 68% 62%, ' + tone + ' 0 1.5px, transparent 2.5px), radial-gradient(circle at 44% 74%, ' + core + ' 0 1px, transparent 2px)'
@@ -1001,7 +1001,7 @@ window.__ModuleLoader__.load({
         const softness = Math.round(40 + layer.mask.softness * 60)
         const maskImage = layer.mask.type === 'linear'
           ? 'linear-gradient(' + Math.round(layer.mask.angle) + 'deg, black 0%, black ' + (100 - softness) + '%, transparent 100%)'
-          : 'radial-gradient(circle, black 0%, black ' + (100 - softness) + '%, transparent 100%)'
+          : 'radial-gradient(circle closest-side, black 0%, black ' + (100 - softness) + '%, transparent 100%)'
         style.maskImage = maskImage
         style.WebkitMaskImage = maskImage
       }

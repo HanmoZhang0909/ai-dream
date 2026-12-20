@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.10 — 2026-11-20
+
+- Christmas-tree expression redesigned to be more ornate: three glowing green `band` tiers (layered tree silhouette), a gold `ring` star with two `band` light rays (star crown), gold `lines` light threads, gold sparkle `particles`, all with breathing keyframes and screen blending.
+- Renderer polish found during the redesign: `mask` gradients now use `circle closest-side` (no rectangular mask edges), `haze` is an ellipse that fades before the layer bounds, and the `lines` primitive now honours its `paletteSlot` (previously always `tone`, so gold threads rendered green). Client and MCP renderer kept in sync.
+
 ## 3.0.9 — 2026-11-20
 
 - Rendering fixes found while composing a Christmas-tree expression from the existing primitives:
