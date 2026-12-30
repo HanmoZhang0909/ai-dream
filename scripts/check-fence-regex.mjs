@@ -1,43 +1,38 @@
-// Regression check for the canvas fence extractor.
-//
-// Mirrors the regex in client.js: a fence only counts when it opens at the
-// start of a line, so inline mentions like "emit a ```canvas block" must not
-// be mistaken for a fenced block. The captured body keeps its trailing
-// newline; the client trims it before parsing.
-import assert from 'node:assert'
+// Exercise the selector in the shipped client instead of testing a copy of its regex.
+import assert from 'node:assert/strict'
+import { chat, component, fenced, loadClient, textBlock } from './client-fixture.mjs'
 
-const FENCE = /^ {0,3}```canvas[^\n]*\n([\s\S]*?)^ {0,3}```/gm
+const { canvas, fence } = loadClient()
+const mood = name => ({ kind: 'mood', name })
+const first = fenced(mood('calm'))
+const next = fenced(mood('curious'))
+const model = snapshot => component(canvas(snapshot), 'MoodView')?.model
+const empty = text => canvas(chat(text)).props['data-ai-dream-empty'] === '1'
 
-function lastCanvasFence(text) {
-  if (typeof text !== 'string' || text.indexOf('canvas') < 0) return null
-  let found = null
-  let match
-  FENCE.lastIndex = 0
-  while ((match = FENCE.exec(text)) !== null) found = match[1]
-  return found
-}
+assert.ok(empty('Emit a ```canvas block when it helps.\n\nPlain prose follows.'))
+assert.ok(empty('Prose ' + first))
+assert.ok(empty(first.replace('canvas', 'canvas2')))
+assert.ok(empty(first.replace('canvas', 'json')))
+assert.ok(empty(JSON.stringify(mood('calm'))))
+assert.ok(empty('    ' + first))
+assert.ok(empty(first.slice(0, -3)), 'finished transcript requires a closing fence')
+assert.equal(model(chat('Some prose.\n\n' + first + '\n\nMore prose.')).name, 'calm')
+assert.equal(model(chat(first + '\nmiddle\n' + next)).name, 'curious')
+assert.equal(model(chat(first, next)).name, 'curious')
+assert.equal(model(chat(first.replace(/^```/gm, '   ```').replaceAll('\n', '\r\n'))).name, 'calm')
+assert.equal(model({ legacy: { nodes: [{ kind: 'assistant', blocks: [textBlock(first)] }] } }).name, 'calm')
+assert.equal(model({ ...chat(next), legacy: { nodes: [{ kind: 'assistant', blocks: [textBlock(first)] }] } }).name, 'curious')
 
-const body = text => (lastCanvasFence(text) ?? '').trim()
-
-// 1. An inline mention must not match.
-assert.equal(
-  lastCanvasFence('Emit a ```canvas block when it helps.\n\nPlain prose follows.'),
-  null,
-  'inline mention was mistaken for a fence',
-)
-
-// 2. A real fence matches, and the body comes back (modulo the trailing newline).
-const real = ['Some prose.', '', '```canvas', '{"kind":"mood","mood":"calm"}', '```', '', 'More prose.'].join('\n')
-assert.equal(body(real), '{"kind":"mood","mood":"calm"}')
-
-// 3. The newest fence wins.
-const two = ['```canvas', '{"first":true}', '```', 'middle', '```canvas', '{"second":true}', '```'].join('\n')
-assert.equal(body(two), '{"second":true}')
-
-// 4. Unclosed fences are ignored (streaming safety).
-assert.equal(lastCanvasFence('```canvas\n{"half":'), null)
-
-// 5. Up to three leading spaces are a legal fence opener.
-assert.equal(body('   ```canvas\n{"indented":true}\n   ```'), '{"indented":true}')
-
-console.log('fence extractor OK')
+const preview = text => model({ ...chat(first), legacy: { partial: { blocks: [textBlock(text)] } } })
+const waiting = canvas({ legacy: { partial: { blocks: [textBlock('```canvas\n{"kind":')] } } })
+assert.equal(waiting.props['data-ai-dream-empty'], '1', 'an incomplete first field is not an error')
+assert.equal(preview(next.slice(0, -4)).partial, true)
+assert.equal(preview(next.slice(0, -4)).name, 'curious')
+assert.equal(preview(next).partial, undefined)
+assert.equal(preview('```canvas\n{"kind":"define","emotions":[{"name":"uncommitted"').name, 'calm')
+assert.equal(preview('```canvas\n{"kind":"diagram","name":"draft"').name, 'calm')
+assert.equal(preview('```canvasx\n{"name":"draft"').name, 'calm')
+assert.equal(model(chat(first, '```canvas\n{"kind":"mood","intensity":}\n```')).name, 'calm')
+const failed = fence({ code: '{not JSON}', streaming: false, children: 'original' })
+assert.equal(failed.children.at(-1), 'original')
+console.log('fence extractor OK (real client, complete and streaming)')

@@ -1,6 +1,6 @@
-# 表达示例（协议 v2）
+# 表达示例（基础光、分层构图与会话记忆）
 
-AI 每轮最多输出一个 `canvas` 块。下面都可以直接复制。
+AI 每轮最多输出一个 `canvas` 块。以下示例展示助手的输出格式。把这些内容粘贴到用户消息里不会直接更新画布。
 
 ## 自定义情绪（推荐）
 
@@ -20,14 +20,46 @@ AI 每轮最多输出一个 `canvas` 块。下面都可以直接复制。
 {"kind":"mood","schema":2,"name":"突然的兴奋","intensity":0.9,"palette":{"base":"#120518","core":"#ffe0f8","tone":"#ff4f86","spectrum":["#7d63ff","#66e0ff"]},"motion":{"speed":1.4,"amplitude":0.8,"rhythm":"uneven"},"form":"spiral","transition":{"style":"burst","speed":"fast"}}
 ```
 
+## 从一瞬到一个词
+
+这是同一位助手在不同轮次可能写出的五个块。第一轮为水面一闪的光取名。它把实际完成的色板、节奏和构图收入本次对话的词表。
+
+```canvas
+{"kind":"mood","schema":3,"name":"掠光","remember":true,"intensity":0.48,"form":"streak","palette":{"base":"#08111d","core":"#fff3dc","tone":"#789fc4","spectrum":["#ffe2b8","#bde9fb"]},"motion":{"rhythm":"breathing","speed":0.7},"layers":[{"primitive":"haze","size":0.8,"paletteSlot":"tone"},{"primitive":"band","paletteSlot":"spectrum0","direction":"lean","angle":-18,"opacity":0.45,"motion":{"drift":{"x":0.14,"y":-0.02,"speed":0.4}}},{"primitive":"particles","paletteSlot":"spectrum1","count":2,"size":0.28,"opacity":0.45}]}
+```
+
+下一轮，船离开灯塔。继续原来的运动，调低亮度，保留前一幅一半的颜色与节奏。
+
+```canvas
+{"kind":"mood","name":"退岸","form":"fog","palette":{"core":"#8da4b2","tone":"#365672"},"intensity":0.34,"carry":0.5,"keepLayers":true,"trace":0.36}
+```
+
+话题转到清晨。换成新的光，不混入先前的配色。
+
+```canvas
+{"kind":"mood","name":"靠岸","form":"cloud","intensity":0.62,"carry":0,"palette":{"base":"#172331","core":"#fff1b6","tone":"#d79270"}}
+```
+
+如果想回到刚刚离岸的那一刻，可直接找回旧画面。
+
+```canvas
+{"kind":"mood","recall":"退岸"}
+```
+
+如果想用最早学到的词表达更轻的感受，就按名称引用它，指定本轮的强度。即使这幅画已经离开最近八个画面的范围，同名词条仍然可用。
+
+```canvas
+{"kind":"mood","name":"掠光","intensity":0.29,"carry":0.18}
+```
+
 ## 复用内置词表
 
 ```canvas
-{"kind":"mood","name":"温暖","intensity":0.65}
+{"kind":"mood","name":"warm","intensity":0.65}
 ```
 
 ```canvas
-{"kind":"mood","name":"疲惫","intensity":0.4,"transition":{"style":"dissolve","speed":"slow"}}
+{"kind":"mood","name":"tired","intensity":0.4,"transition":{"style":"dissolve","speed":"slow"}}
 ```
 
 内置 fallback：`calm` / `curious` / `uneasy` / `warm` / `tired` / `excited` / `focused` / `amused` / `neutral`。
@@ -38,7 +70,35 @@ AI 每轮最多输出一个 `canvas` 块。下面都可以直接复制。
 {"kind":"mood","name":"好奇","intensity":0.75,"palette":{"core":"#ffe9a8"},"form":"spiral","transition":{"style":"dissolve","speed":"medium"}}
 ```
 
-未给出的字段从内置词表/上次表达继承。
+未给出的字段优先从同名词条取得。`carry` 决定混入上一次表达的比例。
+
+## 一份画法如何跨过几个故事
+
+以下是简化的助手回复示例，用来说明 DSH 如何区分一次表达、临时变奏和长期修订。模型自己判断是否收录。用户粘贴这些示例不会写入词表。
+
+**修鞋铺快打烊时**，模型画出一小片光，把它收入自己的长期词表。
+
+```canvas
+{"kind":"mood","schema":3,"name":"留半扇","remember":"voice","sense":"把最后一点余地悄悄往你这边推","intensity":0.52,"form":"streak","palette":{"base":"#15120f","core":"#ffd9a0","tone":"#c89d6d"},"layers":[{"primitive":"haze","size":0.7},{"primitive":"band","direction":"lean","angle":-16,"softness":0.8},{"primitive":"ring","motion":{"breath":{"rate":0.14,"depth":0.08}}}]}
+```
+
+**另一次对话里**，司机把末班车的门又打开了。只用同一个名字就能带回三层画法。这里改变强度和呼吸速度，原词保持不变。
+
+```canvas
+{"kind":"mood","name":"留半扇","intensity":0.62,"motion":{"speed":0.78}}
+```
+
+**读书会上**，一个人可以跳过朗读，也不用解释。AI 决定给这个词更准确的含义，保留初版的颜色与构图。
+
+```canvas
+{"kind":"mood","name":"留半扇","intensity":0.52,"remember":"voice","sense":"留一点余地，也可以是不必开口的理由"}
+```
+
+**后来拍合照时**，有人得到可以不入镜的自由。新回复只需要写名字和当下的强度。
+
+```canvas
+{"kind":"mood","name":"留半扇","intensity":0.62}
+```
 
 ## 转场对比
 

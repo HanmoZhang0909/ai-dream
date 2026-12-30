@@ -26,7 +26,10 @@
 <script type="module">
 import {
   applyRelationsV3,
+  layerOpacity,
+  layerStyleV3,
   normalizeMood,
+  pulseWave,
   planExpressionV3,
   resolveCapabilities,
   sampleKeyframesV3,
@@ -36,6 +39,7 @@ import {
   variationOffset,
 } from '../renderer/core.mjs'
 
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
 const params = new URLSearchParams(location.search)
 const fixedTime = params.has('t') ? Number(params.get('t')) : null
 
@@ -52,7 +56,10 @@ const defaultSpec = {
 }
 let spec = defaultSpec
 if (params.get('spec')) {
-  try { spec = JSON.parse(atob(params.get('spec'))) } catch { spec = defaultSpec }
+  try {
+    const bytes = Uint8Array.from(atob(params.get('spec')), char => char.charCodeAt(0))
+    spec = JSON.parse(new TextDecoder().decode(bytes))
+  } catch { spec = defaultSpec }
 }
 
 const stage = document.getElementById('stage')
@@ -64,83 +71,6 @@ const probe = document.getElementById('probe')
 
 const v3Plan = planExpressionV3(spec, resolveCapabilities())
 const isV3 = v3Plan.tier !== 'L0' && (v3Plan.layers.length > 1 || Boolean(spec.layers || spec.macros || spec.keyframes))
-
-const paletteColor = (palette, slot) => {
-  if (slot === 'tone') return palette.tone || palette.core
-  if (slot && slot.indexOf('spectrum') === 0) {
-    const index = Number(slot.slice('spectrum'.length)) || 0
-    return palette.spectrum[index] || palette.tone || palette.core
-  }
-  return palette.core
-}
-
-function layerBackground(layer, palette) {
-  const core = paletteColor(palette, layer.paletteSlot)
-  const tone = palette.tone || core
-  const spectrum1 = palette.spectrum[1] || tone
-  const size = Math.round(20 + layer.size * 60)
-  const angle = Math.round(layer.angle || 0)
-  if (layer.primitive === 'ring') {
-    const inner = Math.max(8, size - 26)
-    return 'radial-gradient(circle closest-side, transparent ' + inner + '%, ' + core + ' ' + (inner + 4) + '%, transparent ' + (inner + 16) + '%)'
-  }
-  if (layer.primitive === 'band') return 'linear-gradient(' + angle + 'deg, transparent 30%, ' + core + ' 50%, transparent 70%)'
-  if (layer.primitive === 'spiral') return 'conic-gradient(from ' + angle + 'deg, transparent 0%, ' + spectrum1 + ' 18%, transparent 36%, ' + core + ' 62%, transparent 100%)'
-  if (layer.primitive === 'lines') return 'repeating-linear-gradient(' + (angle || 100) + 'deg, transparent 0 14px, ' + core + ' 15px 16px, transparent 17px 30px)'
-  if (layer.primitive === 'haze') return 'radial-gradient(ellipse closest-side, ' + tone + ' 0%, transparent 96%)'
-  if (layer.primitive === 'particles') {
-    return 'radial-gradient(circle at 28% 36%, ' + core + ' 0 1.5px, transparent 2.5px), radial-gradient(circle at 68% 62%, ' + tone + ' 0 1.5px, transparent 2.5px)'
-  }
-  return 'radial-gradient(circle closest-side, ' + core + ' 0%, ' + tone + ' ' + size + '%, transparent 96%)'
-}
-
-function baseTransform(layer) {
-  if (layer.transform) {
-    return 'translate(' + Math.round((layer.transform.translate ? layer.transform.translate[0] : 0) * 100) + '%, '
-      + Math.round((layer.transform.translate ? layer.transform.translate[1] : 0) * 100) + '%) '
-      + 'scale(' + (Number.isFinite(layer.transform.scale) ? layer.transform.scale : 1) + ') '
-      + 'rotate(' + (Number.isFinite(layer.transform.rotate) ? Math.round(layer.transform.rotate) : 0) + 'deg)'
-    + (Number.isFinite(layer.transform.skew) ? ' skew(' + Math.round(layer.transform.skew) + 'deg)' : '')
-  }
-  return 'rotate(' + Math.round(layer.rotation || 0) + 'deg)'
-}
-
-// Direction primitives: visual lean / reach / contract (mirror of core).
-function directionBias(layer) {
-  const angle = Math.max(-180, Math.min(180, Number(layer.angle) || 0))
-  const radians = (angle * Math.PI) / 180
-  const out = { dx: 0, dy: 0, scale: 1, rotate: 0 }
-  if (layer.direction === 'lean') {
-    out.dx = Math.cos(radians) * 3
-    out.dy = Math.sin(radians) * 3
-    out.rotate = angle * 0.06
-  } else if (layer.direction === 'reach') {
-    out.dx = Math.cos(radians) * 6
-    out.dy = Math.sin(radians) * 6
-    out.scale = 1.06
-    out.rotate = angle * 0.12
-  } else if (layer.direction === 'contract') {
-    out.dx = -Math.cos(radians) * 2
-    out.dy = -Math.sin(radians) * 2
-    out.scale = 0.92
-    out.rotate = angle * -0.04
-  }
-  return out
-}
-
-function layerTransform(layer) {
-  const bias = directionBias(layer)
-  const base = baseTransform(layer)
-  if (bias.dx === 0 && bias.dy === 0 && bias.scale === 1 && bias.rotate === 0) return base
-  return base + ' translate3d(' + bias.dx.toFixed(2) + '%, ' + bias.dy.toFixed(2) + '%, 0)'
-    + ' scale(' + bias.scale.toFixed(3) + ') rotate(' + bias.rotate.toFixed(2) + 'deg)'
-}
-
-function layerBackgroundWithGloss(layer, palette) {
-  const base = layerBackground(layer, palette)
-  if (!(layer.gloss > 0.05)) return base
-  return 'radial-gradient(circle at 30% 24%, rgba(255,255,255,' + (0.1 + layer.gloss * 0.32).toFixed(2) + ') 0%, transparent 46%), ' + base
-}
 
 let v3Nodes = []
 let animated = false
@@ -154,24 +84,12 @@ function buildV3() {
   animated = false
   v3Plan.layers.forEach((layer, index) => {
     const node = document.createElement('div')
-    node.style.position = 'absolute'
-    node.style.inset = '0'
-    node.style.opacity = String(layer.opacity)
-    node.style.mixBlendMode = layer.blend || 'normal'
-    node.style.background = layerBackgroundWithGloss(layer, palette)
-    node.style.filter = 'blur(' + Math.round(4 + (1 - layer.softness) * 8) + 'px)'
-    node.style.transform = layerTransform(layer)
-    if (layer.mask) {
-      const softness = Math.round(40 + layer.mask.softness * 60)
-      const maskImage = layer.mask.type === 'linear'
-        ? 'linear-gradient(' + Math.round(layer.mask.angle) + 'deg, black 0%, black ' + (100 - softness) + '%, transparent 100%)'
-        : 'radial-gradient(circle closest-side, black 0%, black ' + (100 - softness) + '%, transparent 100%)'
-      node.style.maskImage = maskImage
-      node.style.webkitMaskImage = maskImage
-    }
+    const style = layerStyleV3(layer, palette, v3Plan.seed, index)
+    Object.assign(node.style, style)
+    node.style.opacity = String(layerOpacity(layer.opacity, v3Plan.intensity))
     node.dataset.primitive = layer.primitive
     v3Root.appendChild(node)
-    v3Nodes.push({ node, layer, base: layerTransform(layer) })
+    v3Nodes.push({ node, layer, base: style.transform })
     if ((layer.motion && Object.keys(layer.motion).length > 0) || (layer.keyframes && layer.keyframes.length >= 2)
       || (layer.relations && layer.relations.length > 0)) animated = true
   })
@@ -186,7 +104,7 @@ function sampleKeysAt(keys, t) {
 }
 
 function renderV3At(t) {
-  const samples = applyRelationsV3(v3Plan.layers, t)
+  const samples = applyRelationsV3(v3Plan.layers, t, { reducedMotion: motionPreference.matches })
   const expressionKeys = sampleKeysAt(v3Plan.keyframes, t)
   v3Nodes.forEach((entry, index) => {
     const sample = samples[index] || { dx: 0, dy: 0, scale: 1, rotate: 0, opacity: 1 }
@@ -200,7 +118,7 @@ function renderV3At(t) {
     entry.node.style.transform = entry.base
       + ' translate3d(' + (sample.dx + offset * 6).toFixed(2) + '%, ' + (sample.dy + offset * 4).toFixed(2) + '%, 0)'
       + ' scale(' + scale.toFixed(3) + ') rotate(' + sample.rotate.toFixed(2) + 'deg)'
-    entry.node.style.opacity = String(Math.max(0, Math.min(1, entry.layer.opacity * sample.opacity * keyOpacity * exprOpacity)))
+    entry.node.style.opacity = String(layerOpacity(entry.layer.opacity * sample.opacity * keyOpacity * exprOpacity, v3Plan.intensity))
   })
 }
 
@@ -211,9 +129,10 @@ function writeV3Probe() {
     tier: v3Plan.tier,
     layers: v3Plan.layers.length,
     primitives: v3Plan.layers.map(layer => layer.primitive),
-    animated,
+    animated: animated && !motionPreference.matches,
     degradations: v3Plan.degradations.length,
     intensity: v3Plan.intensity,
+    tempo: v3Plan.tempo,
   })
 }
 
@@ -252,6 +171,7 @@ function apply() {
     protocol: 2,
     pattern: target.pattern,
     intensity: target.intensity,
+    rhythm: target.rhythm,
     c0: target.c0.join(','),
     c5: target.c5.join(','),
     blur: target.blur,
@@ -259,34 +179,32 @@ function apply() {
   })
 }
 
-if (isV3) {
-  buildV3()
-  if (fixedTime !== null && Number.isFinite(fixedTime)) {
-    renderV3At(fixedTime)
-  } else {
-    const started = performance.now()
-    const step = () => {
-      renderV3At((performance.now() - started) / 1000)
-      requestAnimationFrame(step)
+if (isV3) buildV3()
+else apply()
+
+const started = performance.now()
+let frame
+function play() {
+  cancelAnimationFrame(frame)
+  const reduced = motionPreference.matches
+  const preview = fixedTime !== null && Number.isFinite(fixedTime)
+  const tick = () => {
+    const t = reduced ? 0 : preview ? fixedTime : (performance.now() - started) / 1000
+    if (isV3) renderV3At(t * (v3Plan.tempo ?? 1))
+    else {
+      const phase = t * target.pulseSpeed * 2 * Math.PI
+      const wave = reduced ? 0 : pulseWave(phase, target.rhythm)
+      glow.style.transform = 'scale(' + (1 + wave * target.pulseAmp).toFixed(4) + ')'
+      const spin = target.pattern === 'spiral' ? t * target.spin : 0
+      wrap.style.transform = 'translate(-50%,-50%) rotate(' + (target.rot + spin).toFixed(2) + 'deg)'
     }
-    requestAnimationFrame(step)
+    if (!reduced && !preview && (!isV3 || animated)) frame = requestAnimationFrame(tick)
   }
-  writeV3Probe()
-} else if (fixedTime !== null && Number.isFinite(fixedTime)) {
-  apply()
-} else {
-  const started = performance.now()
-  const step = () => {
-    const k = 1 - Math.exp(-16 / 900)
-    for (const key of ['w', 'px', 'h', 'op', 'blur', 'rot']) state[key] += (target[key] - state[key]) * k
-    for (const key of ['c0', 'c1', 'c2', 'c3', 'c4', 'c5']) {
-      for (let index = 0; index < 3; index += 1) state[key][index] += (target[key][index] - state[key][index]) * k
-    }
-    apply()
-    requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
+  tick()
+  if (isV3) writeV3Probe()
 }
+motionPreference.addEventListener('change', play)
+play()
 </script>
 </body>
 </html>

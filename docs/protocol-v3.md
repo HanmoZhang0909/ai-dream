@@ -1,6 +1,6 @@
 # AI Dream 表达协议 v3（开放表达 + 程序不崩）
 
-> 状态：**v3.0 设计口径（文档/契约先行，渲染器分轮接入）**。v2 表达继续有效；v3 是追加式扩展，旧渲染器忽略未知字段。
+> 状态：DSH 与 MCP 渲染器已接入分层构图。DSH 另支持会话内的构图延续与复现。v2 表达仍然有效。
 >
 > 机器契约：[`protocol-v3.schema.json`](protocol-v3.schema.json) · CI：[`scripts/check-protocol-v3.mjs`](../scripts/check-protocol-v3.mjs) · 风格样例：`examples/v3/*.json`
 
@@ -25,7 +25,7 @@
 | 层 | 内容 | 保底 |
 |---|---|---|
 | **L0** | `palette` + `intensity`（+ `name`） | 任何渲染器都懂 |
-| **L1** | + `form`（6 内置形态）+ `motion`（基础动态） | 未知 form → cloud |
+| **L1** | + `form`（6 内置形态）+ `motion`（基础动态） | DSH 未命中词条和形态时使用 spiral |
 | **L2** | + `layers`（开放 primitive 名单 + 变换/遮罩/质感/方向/关系/节奏） | 未知 primitive → `fallback` → 通用 blob |
 | **L3** | + `macros`（AI 自定义复合原语）+ `layers[].primitive="macro"` + `keyframes` 时间轴 | 未知 macro → fallback → blob |
 
@@ -65,6 +65,20 @@ macro 只能引用已注册原语与参数，不能执行代码；嵌套 macro �
 - `gloss`（0–1）：在层左上叠加白色高光（透明度 `0.1 + 0.32×gloss`），营造湿润/反光质感；
 - `afterglow`（`hold` 秒 + `decay`）：客户端交叉淡入时，旧场景先停留 `hold` 秒，再以 `decay` 拉长淡出——表达结束后的余韵；
 - 三者都是**层修饰**，可自由组合，不改变预算与安全边界。
+
+### 3.6 在对话中复用一幅构图
+
+`intensity` 决定图层的整体可见程度。0.6 保持各层原来的透明度，其他值按比例调整，最终夹紧在 0–1。
+
+DSH 按模型分别重建构图。`keepLayers` 延续前一幅的运动，`recall` 找回之前的画面，`remember: true` 将本轮画法变成对话内词条，`remember: "voice"` 可将解析后的图层收为长期词。`layerEdits` 允许按从 0 开始的绘制顺序修改继承图层的部分字段。再给出非空 `layers` 就会使用新的构图。`carry` 与 `trace` 也适用于分层画面。字段优先级和示例见[表达协议](expression-protocol.md)。独立渲染器接收完整的单幅设计，不查询 DSH 历史。
+
+### 3.7 画面细节
+
+- `direction` 通常是字符串，角度由同层的 `angle` 给出。也可用 `{"lean":-18}` 或 `{"type":"lean","angle":-18}` 表达。外层显式角度优先，多种方向混写时忽略方向。
+- 基础形态名也能用在图层里。显式 `fallback` 优先。若无明确回退，`streak` 映射为 `band`，`rain` 映射为 `lines`，`fog` 映射为 `haze`，`cloud` 映射为 `blob`。
+- 未显式指定遮罩的光带、线条和旋涡会在边缘渐隐，避免移动时出现矩形截断。
+- `offset: [x,y]` 按画布宽高比例平移，右和下为正。`thickness` 决定环、光带和线条的粗细。`softness` 越高，边缘越柔和。
+- 雾层优先使用 `paletteSlot`，未指定时使用辅助色。`height` 改变雾的纵向范围。`particles` 依据场景种子和层序号分布，`count` 调整密度。旋转运动按整圈折返角度数值，方向保持不变。
 
 ## 4. 程序不崩：硬边界（唯一不可协商的部分）
 
@@ -130,26 +144,26 @@ CI 校验 schema、合法引用与降级期望；渲染截图在 GUI 轮次补�
   - 保证不抛错：任何非法/超限输入都会被夹紧、降级并记录 `degradations`，最差回落 L0 光晕；
   - 单测覆盖五个风格 fixtures、能力协商（弱渲染器 / 无 variation / 无 afterglow）、层/粒子/闪烁上限、非法 keyframes、junk 输入等（`scripts/check-renderer-core.mjs`）。
 - **渲染器接入（已实现主体）**：
-  - v1.24.0：客户端**静态分层渲染**——`client.js` 的 `planV3Client` + `V3Scene` 把 `layers` 变成绝对定位 CSS 层（paletteSlot/opacity/blend/blur/transform/mask/grain，primitive 解析与 core 同款回退链），可用 `window.__AI_DREAM_FORCE_V3` 注入表达式断言；
+  - v1.24.0：客户端**静态分层渲染**——`client.js` 的 `planV3Client` + `V3Scene` 把 `layers` 变成绝对定位 CSS 层（paletteSlot/opacity/blend/blur/transform/mask/grain，primitive 解析与 core 同款回退链），用 `scripts/check-client.mjs` 在模拟会话中验证分层结果；
   - v1.25.0：**动画采样与播放**——core 的 `sampleMotionV3` / `sampleKeyframesV3` / `variationOffset` / `applyRelationsV3`；客户端 rAF 只改 `transform`/`opacity`，标签页隐藏时暂停，`prefers-reduced-motion` 静止；
   - v1.26.0：**MCP 工具契约同步**——`mcp/app-manifest.json` protocol 3，server 返回 `tier/layers/degradations`；
   - v1.27.0：**MCP iframe 渲染器支持 v3**——`resources/ai-dream.html` 渲染层/遮罩/关系/关键帧/variation，探针输出 `{protocol:3, tier, layers, primitives, animated, degradations}`；本地无头 Chrome 验证 tier L3 / 3 层 / 未知原语降级，截图 `docs/screenshot-v3-layers.png`；
   - v3.0.2：**场景过渡**——`V3Scene` 切换计划时保留上一份快照做 opacity 交叉淡入（时长由 `transition.speed/style` 决定），首次挂载淡入；动画只在每层 rAF 内、reduced-motion 瞬时；
-  - 待办：DSH 画布 GUI 截图（需要新的 `dsh web` token）。
+  - DSH 使用助手回复中的表达。层级与场景关键帧的缩放、透明度相乘，切换场景时由离场画面决定余晖时长。
 
 ## 10. v3.0 完成度清单
 
 | 部件 | 状态 | 证据 |
 |---|---|---|
 | 协议口径（L0–L3 / 降级矩阵 / 自由信封 / 安全边界） | ✅ | 本文档 + `check-protocol-v3` |
-| 机器契约（schema + 5 份跨风格 fixtures） | ✅ | `docs/protocol-v3.schema.json`、`examples/v3/*` |
+| 机器契约（schema + 8 份跨风格 fixtures） | ✅ | `docs/protocol-v3.schema.json`、`examples/v3/*` |
 | core 规划器（能力协商/回退/夹紧/预算/永不抛错） | ✅ | `planExpressionV3` + 单测 |
 | core 动画采样（motion/keyframes/关系/variation） | ✅ | `sampleMotionV3` 等 + 单测 |
 | DSH 客户端渲染（静态层 + rAF 动画 + reduced-motion） | ✅ | `V3Scene` + 纹理断言 |
 | MCP 工具契约 v3（manifest + server 返回 tier/降级） | ✅ | `check-mcp-manifest` / `check-mcp-server` |
 | MCP iframe 渲染器 v3 | ✅ | 探针验证 + `docs/screenshot-v3-layers.png` |
 | 跨 AI 风格一致性（fixtures 在 CI 中校验） | ✅ | `check-protocol-v3` |
-| DSH 画布 v3 的 GUI 截图证据 | ✅ v3.0.1 | 已认证 GUI 自测 exit 0：`data-ai-dream-v3-layers="3"`、primitives `blob/ring/lines`、tier L2；截图 `docs/screenshot-v3-dsh.png` |
+| DSH 画布 v3 的 GUI 截图证据 | ✅ | 助手自选的 8 层表达「晨灯相慰」，见 [实测画面](screenshot-v3-dsh.png) |
 | `v3.0.0` 发布 | ✅ 本地（3.0.0 tag）+ v3.0.1 补丁 | 版本/index/tag 对齐；CI 见发布记录 |
 
 > "程序不崩"契约：所有未知/非法输入都会降级为可见输出，最差是 L0 光晕；渲染器只允许 transform/opacity 动画，闪烁 ≤3Hz，reduced-motion 冻结。

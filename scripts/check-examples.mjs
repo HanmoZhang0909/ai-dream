@@ -7,11 +7,14 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const files = [
   'examples/moods.md',
+  'README.md',
+  'README.en.md',
+  'docs/DETAIL.md',
   'docs/expression-protocol.md',
   'docs/architecture.md',
 ]
 const KINDS = new Set(['mood', 'signature', 'define', 'diagram', 'cards'])
-const FORMS = new Set(['cloud', 'ring', 'streak', 'spiral'])
+const FORMS = new Set(['cloud', 'ring', 'streak', 'spiral', 'rain', 'fog'])
 const TRANSITIONS = new Set(['soft', 'ripple', 'burst', 'dissolve', 'snap'])
 const SPEEDS = new Set(['slow', 'medium', 'fast'])
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i
@@ -20,7 +23,7 @@ let blocks = 0
 
 for (const file of files) {
   const text = fs.readFileSync(path.join(root, file), 'utf8')
-  const pattern = /```canvas\r?\n([\s\S]*?)```/g
+  const pattern = /^ {0,3}```canvas[ \t]*\r?\n([\s\S]*?)^ {0,3}```[ \t]*$/gm
   let match
   while ((match = pattern.exec(text)) !== null) {
     blocks += 1
@@ -40,6 +43,22 @@ for (const file of files) {
         problems.push(`${file}: mood.intensity must be a number in 0.2..1`)
       }
       if (data.form != null && !FORMS.has(data.form)) problems.push(`${file}: unknown form ${JSON.stringify(data.form)}`)
+      for (const key of ['trace', 'carry']) {
+        if (data[key] != null && (!Number.isFinite(data[key]) || data[key] < 0 || data[key] > 1)) {
+          problems.push(file + ': ' + key + ' must be in 0..1')
+        }
+      }
+      if (data.keepLayers != null && typeof data.keepLayers !== 'boolean') problems.push(file + ': invalid keepLayers')
+      if (data.remember != null && ![true, false, 'voice'].includes(data.remember)) problems.push(file + ': invalid remember')
+      if (data.sense != null && (data.remember !== 'voice' || typeof data.sense !== 'string' || data.sense.length > 36)) {
+        problems.push(file + ': invalid sense')
+      }
+      if (data.retire != null && (data.remember !== 'voice' || typeof data.retire !== 'string' || !data.retire.trim()
+        || data.retire.length > 24 || data.retire === data.name)) problems.push(file + ': invalid retirement')
+      if (data.remember && !data.name?.trim()) problems.push(file + ': a learned word needs a name')
+      if (data.recall != null && (typeof data.recall !== 'string' || !data.recall.trim() || data.recall.length > 40)) {
+        problems.push(file + ': invalid recall name')
+      }
       const transition = data.transition || {}
       if (transition.style != null && !TRANSITIONS.has(transition.style)) problems.push(`${file}: unknown transition.style`)
       if (transition.speed != null && !SPEEDS.has(transition.speed)) problems.push(`${file}: unknown transition.speed`)

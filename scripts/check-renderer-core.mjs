@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
   BUILTIN_PALETTES,
-  CALIBRATION,
   EMPTY_STATE,
   FORMS,
   PARTIAL_MARK,
@@ -13,8 +12,6 @@ import {
   TRANSITION_STYLES,
   applyRelationsV3,
   buildTimelineDots,
-  calibrationNoteFor,
-  calibrationSnippet,
   clamp,
   cut,
   easingAt,
@@ -27,7 +24,6 @@ import {
   inReplayMode,
   isEmptyState,
   mixHex,
-  nextCalibrationBias,
   nextDotTurn,
   normalizeMood,
   parsePartialMood,
@@ -36,8 +32,11 @@ import {
   resolveCapabilities,
   resolveColors,
   directionTransformV3,
+  layerStyleV3,
   sampleKeyframesV3,
   sampleMotionV3,
+  sceneClock,
+  sceneSeconds,
   sentinelSelector,
   signatureChips,
   targetFrom,
@@ -45,6 +44,38 @@ import {
   timelineRowRects,
   variationOffset,
 } from '../renderer/core.mjs'
+
+// A change of speed moves the whole composition without rephasing it.
+// Time units are milliseconds at the view boundary and seconds in the sampler.
+{
+  const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, x + ' != ' + y)
+  const slow = sceneClock(0.5, 5000)
+  const fast = sceneClock(1.5, 9000, slow, 1000)
+  near(sceneSeconds(slow, 9000), 2)
+  near(sceneSeconds(fast, 9000), sceneSeconds(slow, 9000))
+  near(sceneSeconds(fast, 9500), 2.375)
+  near(sceneSeconds(fast, 10000), 3)
+  near(sceneSeconds(fast, 11000), 4.5)
+  assert.equal(sceneClock(1.5, 9310, fast), fast)
+  const interrupted = sceneClock(0.2, 9500, fast, 500)
+  near(interrupted.from, 1)
+  near(sceneSeconds(interrupted, 9500), 2.375)
+  near(sceneSeconds(interrupted, 10000), 2.675)
+  near(sceneSeconds(interrupted, 11000), 2.875)
+  const snap = sceneClock(2, 9500, fast, 0)
+  near(sceneSeconds(snap, 9500), 2.375)
+  near(sceneSeconds(snap, 10500), 4.375)
+  const tempo = (motion, speed) => planExpressionV3({
+    kind: 'mood', motion: { speed }, layers: [{ primitive: 'ring', motion }],
+  }).tempo
+  assert.equal(tempo({ drift: {} }, 6), 2)
+  assert.equal(tempo({ drift: {} }, -3), 0.2)
+  assert.equal(tempo({ drift: {} }, undefined), 1)
+  assert.equal(tempo({ flicker: { rate: 3 } }, 2), 1)
+  assert.equal(tempo({ flicker: { rate: 2 } }, 2), 1.5)
+  assert.equal(tempo({ breath: { rate: 2 } }, 2), 1.5)
+  near(tempo({ uneven: { rate: 4, clusters: 5 } }, 2) * (4 + 5 * 0.23), 3)
+}
 
 // --- primitives ---------------------------------------------------------------
 assert.deepEqual(hexToRgb('#0b0a12'), [11, 10, 18])
@@ -142,26 +173,14 @@ assert.ok(tauFor('medium', 'burst') < tauFor('medium', 'soft'))
   assert.ok(target.pulseSpeed > 0)
 
   const flicker = targetFrom(normalizeMood({ orb: { pulse: 'flicker', tone: 'bright' } }))
-  assert.ok(flicker.pulseSpeed > 5)
+  assert.ok(flicker.pulseSpeed > target.pulseSpeed && flicker.pulseSpeed <= 3)
+  assert.ok(targetFrom(normalizeMood({ orb: { pulse: 'flicker' }, motion: { speed: 2 } })).pulseSpeed <= 3)
   assert.deepEqual(flicker.c1, [255, 255, 255])
 
   const custom = targetFrom({ colors: resolveColors({ palette: { base: '#101010', core: '#202020', tone: '#303030', spectrum: ['#404040', '#505050'] } }, 'neutral') })
   assert.deepEqual(custom.c0, [32, 32, 32])
   assert.deepEqual(custom.c5, [16, 16, 16])
 }
-
-// --- calibration feedback -----------------------------------------------------
-assert.equal(CALIBRATION.minBias, -0.4)
-assert.equal(CALIBRATION.maxBias, 0.4)
-assert.equal(nextCalibrationBias(0, 0.08), 0.08)
-assert.equal(nextCalibrationBias(0.36, 0.08), 0.4, 'bias clamps at the upper bound')
-assert.equal(nextCalibrationBias(-0.36, -0.08), -0.4, 'bias clamps at the lower bound')
-assert.equal(nextCalibrationBias('x', 0.08), 0.08, 'invalid bias starts from zero')
-assert.equal(nextCalibrationBias(0.1, NaN), 0.1, 'invalid delta leaves the bias unchanged')
-assert.equal(calibrationNoteFor(0, 0.08), '更亮了 · 只影响画面')
-assert.equal(calibrationNoteFor(0, -0.08), '更淡了 · 只影响画面')
-assert.equal(calibrationNoteFor(0.36, 0.08), '已到上限 · 只影响画面', 'hitting the bound reports the limit')
-assert.equal(calibrationNoteFor(-0.36, -0.08), '已到上限 · 只影响画面')
 
 // --- scroll replay (mini timeline) -------------------------------------------
 assert.equal(sentinelSelector(42), '[data-ai-dream-sentinel="42"]')
@@ -195,31 +214,12 @@ assert.equal(inReplayMode(5, null), false)
 }
 
 // --- empty / waiting state ----------------------------------------------------
-assert.equal(EMPTY_STATE.title, '还没有感受可以成形状')
-assert.equal(EMPTY_STATE.hint, '发送消息后画布会亮起')
+assert.equal(EMPTY_STATE.title, '等待 AI 的第一次表达')
+assert.equal(EMPTY_STATE.hint, 'AI 会随对话自行决定何时亮起画布')
 assert.equal(EMPTY_STATE.intensity, 0.2, 'waiting glow is dimmer than a normal expression')
 assert.equal(isEmptyState(false), true)
 assert.equal(isEmptyState(true), false)
 assert.equal(isEmptyState(undefined), true)
-
-// --- model-side calibration export -------------------------------------------
-{
-  const neutral = calibrationSnippet(0)
-  assert.equal(neutral.bias, 0)
-  assert.equal(neutral.intensity, 0.6)
-  assert.equal(neutral.tone, null)
-  assert.equal(neutral.json, null, 'no JSON is generated for a neutral bias')
-  const brighter = calibrationSnippet(0.4)
-  assert.equal(brighter.intensity, 1)
-  assert.equal(brighter.tone, '画布偏好更亮/更强')
-  assert.deepEqual(JSON.parse(brighter.json), { tone: '画布偏好更亮/更强', intensity: 1 })
-  const dimmer = calibrationSnippet(-0.4)
-  assert.equal(dimmer.intensity, 0.2)
-  assert.equal(dimmer.tone, '画布偏好更淡/更弱')
-  assert.equal(calibrationSnippet(9).bias, 0.4, 'bias is clamped before export')
-  assert.equal(calibrationSnippet(undefined).bias, 0)
-  assert.equal(calibrationSnippet(0.085).bias, 0.09, 'bias is rounded to two decimals')
-}
 
 // --- weather forms (v2.1 additive) -------------------------------------------
 assert.deepEqual(FORMS, ['cloud', 'ring', 'streak', 'spiral', 'rain', 'fog'])
@@ -305,7 +305,12 @@ assert.equal(nextDotTurn([10, 11, 12], 99, 'next'), 10, 'unknown turns start at 
   assert.ok(first.scale > 0 && first.scale <= 3)
   assert.ok(Math.abs(first.dx) <= 80)
   assert.equal(sampleMotionV3({ hold: { holdSeconds: 3 } }, 1).scale, 1, 'hold freezes motion')
-  assert.equal(sampleMotionV3({ rotate: { speed: 1 } }, 30).rotate, 720, 'rotation is bounded')
+  for (const speed of [1, -1]) {
+    const at = t => sampleMotionV3({ rotate: { speed } }, t).rotate
+    assert.ok(Math.abs(at(30)) <= 720, 'rotation is bounded')
+    assert.equal(at(31) - at(30), speed * 60, 'rotation continues after more than two full turns')
+    assert.equal(at(13) % 360, at(1) % 360, 'wrapping preserves the angle')
+  }
   const flicker = sampleMotionV3({ flicker: { rate: 50, depth: 5 } }, 0.2)
   assert.ok(flicker.opacity >= 0)
 
@@ -320,6 +325,50 @@ assert.equal(nextDotTurn([10, 11, 12], 99, 'next'), 10, 'unknown turns start at 
   assert.ok(rel[0].dx !== undefined)
   const holdLayout = applyRelationsV3([{ motion: { hold: { holdSeconds: 5 } } }], 1, { reducedMotion: true })
   assert.equal(holdLayout[0].dx, 0)
+}
+
+// Live DSH examples use both the compact and expanded direction notation.
+{
+  const artist = { base: '#081121', core: '#ffe1b6', tone: '#bc9999', spectrum: ['#00aabb', '#775566'] }
+  const paint = (spec, seed = 7) => {
+    const plan = planExpressionV3({ kind: 'mood', layers: [spec], palette: artist })
+    return layerStyleV3(plan.layers[0], plan.palette, seed, 0)
+  }
+  for (const [name, primitive] of [['streak', 'band'], ['rain', 'lines'], ['fog', 'haze'], ['cloud', 'blob']]) {
+    const plan = planExpressionV3({ kind: 'mood', layers: [{ primitive: name }] })
+    assert.equal(plan.layers[0].primitive, primitive)
+  }
+  assert.equal(planExpressionV3({ layers: [{ primitive: 'streak', fallback: 'ring' }] }).layers[0].primitive, 'ring')
+  const band = { primitive: 'band', direction: 'lean', angle: -18, offset: [-0.25, 0.1] }
+  const compact = { ...band, angle: undefined, direction: { lean: -18 } }
+  assert.match(paint(band).maskImage, /ellipse closest-side/)
+  assert.match(paint({ ...band, mask: { type: 'linear', angle: 33 } }).maskImage, /linear-gradient\(33deg/)
+  assert.deepEqual(paint(band), paint(compact))
+  assert.deepEqual(paint(band), paint({ ...band, direction: { type: 'lean', angle: -6 } }))
+  assert.match(paint(compact).transform, /translate\(-25\.00%, 10\.00%\)/)
+  const layers = [{ direction: { contract: 35 } }, { direction: { reach: -780 } },
+    { direction: { lean: 80, contract: 5 } }, { direction: { lean: 'bad' } }]
+  const plan = planExpressionV3({ kind: 'mood', layers })
+  assert.deepEqual(plan.layers.map(layer => layer.direction), ['contract', 'reach', null, null])
+  assert.equal(plan.layers[1].angle, -180)
+  assert.match(paint({ primitive: 'haze', paletteSlot: 'spectrum0' }).background, /#00aabb/)
+  assert.match(paint({ primitive: 'haze' }).background, /#bc9999/)
+  for (const primitive of ['ring', 'band', 'lines']) {
+    assert.notEqual(paint({ primitive, thickness: 0.02 }).background, paint({ primitive, thickness: 0.24 }).background)
+  }
+  const dots = { primitive: 'particles', count: 5, size: 0.6, gloss: 0.2 }
+  assert.deepEqual(paint(dots), paint(dots))
+  assert.notEqual(paint(dots, 1).background, paint(dots, 2).background)
+  assert.ok(paint(dots).background.length > paint({ ...dots, count: 1 }).background.length)
+  assert.doesNotMatch(JSON.stringify(paint(dots)), /NaN|undefined|Infinity/)
+  const macro = planExpressionV3({
+    kind: 'mood', macros: { wave: { ...band, thickness: 0.45, motion: { drift: { x: 0.17 } } } },
+    layers: [{ primitive: 'macro', name: 'wave', size: 0.8 }],
+  }).layers[0]
+  assert.equal(macro.size, 0.8)
+  assert.equal(macro.angle, -18)
+  assert.equal(macro.thickness, 0.45)
+  assert.equal(macro.motion.drift.x, 0.17)
 }
 
 // --- v3 direction primitives ---------------------------------------------------
@@ -480,7 +529,7 @@ assert.equal(nextDotTurn([10, 11, 12], 99, 'next'), 10, 'unknown turns start at 
   assert.equal(TIMELINE_LAYOUT.nearBottomThreshold, 48, 'near-bottom threshold matches the client')
 
   const rows = timelineRowRects({ dotCount: 8 })
-  assert.deepEqual(rows.map(row => row.id), ['controls', 'dots', 'hint'])
+  assert.deepEqual(rows.map(row => row.id), ['dots', 'hint'])
   assert.equal(rows[0].bottom, TIMELINE_LAYOUT.bottomOffset)
   for (let index = 1; index < rows.length; index += 1) {
     assert.ok(rows[index].bottom >= rows[index - 1].top, 'stack rows must not overlap')
@@ -490,8 +539,6 @@ assert.equal(nextDotTurn([10, 11, 12], 99, 'next'), 10, 'unknown turns start at 
 
   const noDots = timelineRowRects({ dotCount: 0 })
   assert.equal(noDots.some(row => row.id === 'dots'), false, 'no dots row without expressed turns')
-  const noControls = timelineRowRects({ dotCount: 3, hasControls: false })
-  assert.equal(noControls.some(row => row.id === 'controls'), false)
   const compact = timelineRowRects({ dotCount: 3, hintHeight: 0 })
   assert.equal(compact.some(row => row.id === 'hint'), false)
 }
@@ -501,7 +548,7 @@ assert.equal(nextDotTurn([10, 11, 12], 99, 'next'), 10, 'unknown turns start at 
   const client = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   assert.ok(client.includes('.slice(-8)'), 'client applies the same dot limit')
   assert.ok(client.includes("'#9a7aa6'"), 'client applies the same fallback colour')
-  assert.ok(client.includes('data-ai-dream-sentinel="'), 'client queries the same sentinel attribute')
+  assert.ok(client.includes("'data-ai-dream-sentinel'"), 'client marks transcript turns')
   assert.ok(client.includes("block: 'center'"), 'client anchors jumps the same way')
   assert.ok(client.includes('prefers-reduced-motion'), 'client honours reduced motion')
   assert.ok(client.includes('width: 24'), 'client keeps the 24px dot hit area')
@@ -517,14 +564,9 @@ assert.equal(nextDotTurn([10, 11, 12], 99, 'next'), 10, 'unknown turns start at 
   assert.ok(client.includes("aria-live"), 'client announces replay state')
   assert.ok(client.includes('tabIndex'), 'client uses roving tabindex for the dots')
   assert.ok(client.includes('最近几轮情绪，点击回看'), 'client keeps the dots group label')
-  assert.ok(client.includes('minHeight: 24'), 'client keeps the calibration hit height')
   assert.ok(client.includes('width: 11'), 'client keeps the 11px visual dot')
-  assert.ok(client.includes('ai-dream-onboard=1'), 'client keeps the onboarding test hook')
-  assert.ok(client.includes('showingReplayHint'), 'client suppresses the hint while returning to live')
-  assert.ok(client.includes('calibrationNoteFor'), 'client keeps the calibration feedback logic')
-  assert.ok(client.includes('data-ai-dream-calibration-note'), 'client keeps the calibration note hook')
-  assert.ok(client.includes('还没有感受可以成形状'), 'client keeps the empty-state title')
-  assert.ok(client.includes('发送消息后画布会亮起'), 'client keeps the empty-state hint')
+  assert.ok(client.includes('等待 AI 的第一次表达'), 'client keeps the empty-state title')
+  assert.ok(client.includes('AI 会随对话自行决定何时亮起画布'), 'client keeps the empty-state hint')
   assert.ok(client.includes('data-ai-dream-empty'), 'client keeps the empty-state hook')
   assert.ok(client.includes('data-ai-dream-signature-btn'), 'client keeps the signature pill hook')
   assert.ok(client.includes('data-ai-dream-signature-panel'), 'client keeps the signature panel hook')
@@ -538,24 +580,19 @@ assert.equal(nextDotTurn([10, 11, 12], 99, 'next'), 10, 'unknown turns start at 
   assert.ok(client.includes('fog: 72'), 'client keeps the fog blur value')
   assert.ok(client.includes('color-mix'), 'client keeps the softened weather gradients')
   assert.ok(client.includes('FORM_LABELS'), 'client keeps the Chinese form labels')
-  assert.ok(client.includes('calibrationSnippet'), 'client keeps the calibration export logic')
-  assert.ok(client.includes('data-ai-dream-sync'), 'client keeps the sync-to-AI hook')
-  assert.ok(client.includes('重载插件'), 'client mentions the plugin reload requirement')
-  assert.ok(client.includes('整份覆盖'), 'client warns about overwriting the calibration file')
   assert.ok(client.includes('data-ai-dream-streaming'), 'client keeps the streaming indicator hook')
   assert.ok(client.includes('data-ai-dream-partial'), 'client exposes the partial flag')
-  assert.ok(client.includes('__AI_DREAM_FORCE_V3'), 'client keeps the v3 test hook')
-  assert.ok(client.includes('planV3Client'), 'client keeps the v3 client planner')
+  assert.doesNotMatch(client, /calibration|intensityBias|__AI_DREAM_|data-ai-dream-(sync|calib)|不像|再强一点|再淡一点|同步给 AI/i)
+  assert.ok(client.includes('planExpressionV3(parsed)'), 'client keeps the v3 client planner')
   assert.ok(client.includes('data-ai-dream-v3'), 'client keeps the v3 scene hook')
   assert.ok(client.includes('V3Scene'), 'client renders v3 layers')
-  assert.ok(client.includes('v3SampleMotion') && client.includes('v3ApplyRelations'), 'client keeps the v3 animation samplers')
+  assert.ok(client.includes('sampleMotionV3') && client.includes('applyRelationsV3(layers, t,'), 'client keeps the v3 animation samplers')
   assert.ok(client.includes('data-ai-dream-v3-animated'), 'client flags animated v3 scenes')
   assert.ok(client.includes('data-ai-dream-v3-fading'), 'client cross-fades between v3 plans')
   assert.ok(client.includes('v3LayerNode'), 'client keeps the v3 layer renderer helper')
-  assert.ok(client.includes('v3DirectionTransform'), 'client applies the direction primitives')
+  assert.ok(client.includes('directionTransformV3(layer)'), 'client applies the direction primitives')
   assert.ok(client.includes('data-ai-dream-v3-gloss'), 'client renders the gloss highlight')
   assert.ok(client.includes('data-ai-dream-v3-afterglow'), 'client honours afterglow')
-  assert.ok(client.includes('__AI_DREAM_FORCE_FORM'), 'client keeps the form test hook')
   assert.ok(client.includes('data-ai-dream-form'), 'client exposes the rendered form')
 }
 

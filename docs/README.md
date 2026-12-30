@@ -4,7 +4,7 @@
 
 ## 权威顺序（冲突时以先者为准）
 
-1. `client.js` / `index.js` —— 实现真相；
+1. `client.js`、`index.js`、`host/` 和 `renderer/core.mjs` 为实现依据。
 2. `docs/expression-protocol.md` —— 对外表达协议契约；
 3. `docs/architecture.md` —— 内部分层与宿主适配契约；
 4. `docs/product.md` —— 需求、范围与路线图；
@@ -24,16 +24,18 @@
 | `CHANGELOG.md` | 版本历史 | 每次发版 |
 | `docs/index.json` | 插件市场索引 | 每次发版（版本 + pinned commit） |
 | `docs/mcp-app.md` | MCP App（ChatGPT/Claude）移植说明 | 移植形态、宿主限制、验收清单变化 |
-| `docs/screenshot-*.png` | README 用的真实界面截图（由 GUI 自测生成、缩小后入库） | UI 大改后重拍 |
+| `docs/screenshot-*.png` | DSH 实测截图，包含独立的画布区域 | UI 大改后重拍 |
 | `docs/iterations.md` | 自主迭代记录（每轮增量 + 自测证据 + 工程经验） | 每轮结束后追加 |
 | `docs/protocol-v3.md` | 协议 v3：开放表达 + 程序不崩（分层/原语/降级矩阵） | 分层、原语、降级规则变化 |
 | `docs/protocol-v3.schema.json` | v3 机器契约（CI 校验） | 字段/能力/上限变化 |
 | `examples/v3/*.json` | 跨 AI 风格样例（极简/诗意/几何/符号/wild） | 兼容与降级语义变化（CI 校验） |
 | `mcp/app-manifest.json` | 可移植的工具契约（`express_emotion`） | 协议字段/枚举/范围变化（CI 校验） |
 | `mcp/server.mjs` | stdio JSON-RPC MCP server（handler 纯函数） | 工具/资源/协议方法变化（CI 单测） |
+| `host/profile.mjs`、`host/memory.mjs`、`host/learning.mjs`、`host/vocabulary.mjs` | 模型签名、投影、长期词与会话内记忆 | 模型身份、上下文、词表或持久化变化 |
 | `renderer/core.mjs` | 与宿主无关的渲染核心（协议规范化/插值参数；MCP 渲染器共用） | 渲染语义变化（CI 单测 + 与客户端同步复制） |
 | `resources/ai-dream.html` | MCP App 渲染器骨架（`?t=` 定格、`#probe` 自检） | 渲染目标/宿主适配方式变化（CI 无头 Chrome 探针） |
 | `docs/demo.html` | 独立视觉复刻页 | 视觉参数/内置色板变化 |
+| `docs/gallery.html`、`docs/gallery.png`、`examples/gallery.json` | README 六幅样例的离线画廊、预览图与原始参数 | 修改参数或独立渲染器后运行 `node scripts/sync-voice.mjs --write`，检查预览图是否需要重拍 |
 
 ## 改动同步清单
 
@@ -56,6 +58,10 @@
 
 ## 发布检查清单
 
+- [ ] `npm run check` 包含共享代码一致性、Host、客户端与协议回归
+- [ ] 修改共享画法后运行 `node scripts/sync-voice.mjs --write` 并复查差异
+- [ ] `node scripts/check-voice.mjs` 与 `node scripts/check-replay.mjs`
+- [ ] `node scripts/check-mcp-renderer.mjs` 在有 Chrome 的环境验证
 - [ ] `node --check client.js`
 - [ ] `node --input-type=module -e "await import('./index.js')"`
 - [ ] `node scripts/check-fence-regex.mjs`
@@ -78,5 +84,5 @@
 
 ## 当前状态
 
-- **最近发布**：`3.0.2` —— v3 场景切换补上交叉淡入过渡（回看/新表达不再硬切）；v2 表达保持原有插值；
-- **下一步**：MCP 真机验证（需 ChatGPT/Claude 账号）；v3 原语视觉打磨与更多 AI 风格样例。
+- **工作区**采用只读画布。各模型独立设计签名，能跨会话积累和修订长期词，在对话内接续构图和找回先前的表达。`scripts/check-vocabulary.mjs` 覆盖长期词的收录、迁移、更新冲突、容量和数据边界。`scripts/check-voice.mjs` 用同一组事件比对客户端与 Host。
+- **最近发布**为 `3.0.10`，市场索引对应已发布提交。

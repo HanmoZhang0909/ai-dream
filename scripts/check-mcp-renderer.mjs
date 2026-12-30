@@ -1,6 +1,8 @@
 // MCP renderer check: serves the repo and verifies resources/ai-dream.html in
 // headless Chrome. Skips gracefully when Chrome is unavailable (e.g. some CI).
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import os from 'node:os'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -70,16 +72,13 @@ if (!chrome) {
   process.exit(0)
 }
 
-const profileDir = fs.mkdtempSync(path.join(process.env.TEMP || process.env.TMPDIR || '/tmp', 'ai-dream-chrome-'))
 const baseArgs = [
   '--headless=new',
   '--disable-gpu',
   '--disable-extensions',
   '--no-first-run',
   '--no-default-browser-check',
-  '--no-sandbox',
   '--disable-dev-shm-usage',
-  '--user-data-dir=' + profileDir,
 ]
 
 const server = http.createServer((request, response) => {
@@ -103,49 +102,38 @@ if (process.argv[2] === '--serve') {
   await new Promise(() => {})
 }
 
-const result = spawnSync(chrome, [
-  ...baseArgs,
-  '--virtual-time-budget=5000',
-  '--dump-dom',
-  url,
-], { encoding: 'utf8', timeout: 60000, windowsHide: true })
+// Chrome fetches from this process. A synchronous child would also block the server.
+const runChrome = promisify(execFile)
+const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dream-chrome-'))
+const options = { encoding: 'utf8', timeout: 60000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }
+baseArgs.push('--user-data-dir=' + profileDir, '--virtual-time-budget=5000')
+try {
+  const { stdout } = await runChrome(chrome, [...baseArgs, '--dump-dom', url], options)
+  const { problems, probe } = validateDump(stdout)
+  if (problems.length) throw new Error(problems.join(', '))
+  console.log('mcp renderer check OK', JSON.stringify(probe))
 
-server.close()
-if (result.error) {
-  console.error('renderer check failed:', result.error.message)
-  process.exit(1)
-}
-if (result.status !== 0) {
-  console.error('renderer check failed: chrome exit ' + result.status)
-  console.error(String(result.stderr || '').slice(0, 400))
-  process.exit(1)
-}
+  const fixture = JSON.parse(fs.readFileSync(path.join(root, 'examples/v3/alive.json'), 'utf8'))
+  const spec = Buffer.from(JSON.stringify({ ...fixture, motion: { ...fixture.motion, speed: 0.55 } }))
+  const layered = url + '&spec=' + encodeURIComponent(spec.toString('base64'))
+  const result = await runChrome(chrome, [...baseArgs, '--dump-dom', layered], options)
+  const v3 = validateDump(result.stdout)
+  if (v3.problems.length) throw new Error(v3.problems.join(', '))
+  if (v3.probe.protocol !== 3 || v3.probe.tier !== 'L3' || v3.probe.layers !== 4 || v3.probe.tempo !== 0.55 || !v3.probe.animated) {
+    throw new Error('expected the four-layer animated L3 fixture at 0.55× speed')
+  }
+  console.log('mcp layered renderer check OK', JSON.stringify(v3.probe))
 
-const dump = String(result.stdout || '')
-const { problems, probe } = validateDump(dump)
-if (!probe) {
-  console.error('renderer check failed: probe JSON missing from DOM')
-  console.error(dump.slice(0, 400))
-  process.exit(1)
+  const shot = process.env.AI_DREAM_SHOT
+  if (shot) {
+    await runChrome(chrome, [...baseArgs, '--window-size=900,600', '--screenshot=' + shot, url], options)
+    if (!fs.existsSync(shot)) throw new Error('screenshot capture failed')
+    console.log('screenshot:', shot)
+  }
+} catch (error) {
+  console.error('mcp renderer check failed:', error.message)
+  process.exitCode = 1
+} finally {
+  server.close()
+  fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 })
 }
-
-// Optional screenshot for human/agent inspection.
-const shot = process.env.AI_DREAM_SHOT
-if (shot) {
-  const capture = spawnSync(chrome, [
-    ...baseArgs,
-    '--window-size=900,600',
-    '--virtual-time-budget=5000',
-    '--screenshot=' + shot,
-    url,
-  ], { encoding: 'utf8', timeout: 60000, windowsHide: true })
-  if (capture.status === 0 && fs.existsSync(shot)) console.log('screenshot:', shot)
-  else problems.push('screenshot capture failed')
-}
-
-if (problems.length > 0) {
-  console.error('mcp renderer check failed:')
-  for (const problem of problems) console.error(' - ' + problem)
-  process.exit(1)
-}
-console.log('mcp renderer check OK', JSON.stringify(probe))

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Let each model adopt visual words across DSH conversations. An explicit `remember: "voice"` on a finished mood saves a short name, an optional sense and a resolved visual design. `remember: true` stays local to the chat. A model can revise an edition or retire an older word when adopting another.
+- Give the author a compact description of each layer. With `layerEdits`, it can change one stroke in a recalled or inherited design and choose whether to keep the variation.
+- Keep 24 active words per provider and model. Apply changes at turn boundaries, preserve historical editions on replay and reject competing updates based on an older version. The read-only vocabulary highlights the current word, its colour, rhythm and edition.
+
+- Each provider and model can design its own visual signature with a vocabulary, line motif, accent, angle, density, period and default continuity. Reuse it across chats without sending transcript excerpts in the signature request. Keep existing vocabulary for matching older installations.
+- Provide a compact visual history to the author. Add `carry`, `trace`, `keepLayers`, `recall` and `remember`. An assistant can give a layered design a name, use it again with a different intensity and revisit a prior moment. Keep temporary words and feelings within the conversation. Replay the original author’s vocabulary as it stood at that turn.
+- Keep moving layers in phase across consecutive scenes, including when the model changes their speed. Render different pulse rhythms and apply intensity to layered designs. Share the v3 planner, sampling and layer styles across DSH and the portable renderer. Honour compact directions, offsets, line thickness and the chosen haze colour.
+- Exercise the linked DSH loader and verify model switching, signature upgrades, concurrent initialization and memory isolation in CI.
+
+- Make Dream read-only. The assistant authors the scene. Viewers can inspect the vocabulary and replay past turns. The plugin ignores existing calibration files and browser preferences and leaves them on disk.
+- Give the model a complete fenced example and describe optional layered moods. Parse only assistant canvas blocks. Keep configuration, definitions and replay within the current session.
+- Preserve an explicit replay selection when several turns share the viewport. Show an empty state before the first expression. Restore direction, gloss, afterglow, relation parameters and simultaneous scene and layer keyframes in the DSH renderer.
+- Draw retry paths outside the flowchart and retain the hierarchy when the graph contains cycles.
+- Treat a same-turn copy of a user-supplied canvas as quoted code. Wait for the complete expression in that case to prevent a partial copy from flashing onscreen.
+- Show the preview hint during continuous streaming. Refresh still scenes when reduced motion is enabled.
+
 ## 3.0.10 — 2026-11-20
 
 - Christmas-tree expression redesigned to be more ornate: three glowing green `band` tiers (layered tree silhouette), a gold `ring` star with two `band` light rays (star crown), gold `lines` light threads, gold sparkle `particles`, all with breathing keyframes and screen blending.

@@ -46,6 +46,7 @@
     "examples",
     "mcp",
     "renderer",
+    "host",
     "resources",
     "CHANGELOG.md",
     "icon.svg"
@@ -69,7 +70,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "node --check client.js && node scripts/check-index.mjs && node scripts/check-renderer-core.mjs && node scripts/check-protocol-v3.mjs && node scripts/check-mcp-manifest.mjs && node scripts/check-mcp-server.mjs && node scripts/check-docs.mjs && node scripts/check-examples.mjs && node scripts/check-config.mjs && node scripts/check-fence-regex.mjs",
+    "check": "node scripts/sync-voice.mjs && node --check client.js && node scripts/check-index.mjs && node scripts/check-dsh-runtime.mjs && node scripts/check-client.mjs && node scripts/check-replay.mjs && node scripts/check-voice.mjs && node scripts/check-vocabulary.mjs && node scripts/check-renderer-core.mjs && node scripts/check-protocol-v3.mjs && node scripts/check-mcp-manifest.mjs && node scripts/check-mcp-server.mjs && node scripts/check-docs.mjs && node scripts/check-examples.mjs && node scripts/check-config.mjs && node scripts/check-fence-regex.mjs",
     "prepublishOnly": "npm run check"
   }
 }

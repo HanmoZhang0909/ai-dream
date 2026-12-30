@@ -22,7 +22,9 @@ MCP server（Host 侧）
 └── 可选：tool: define_emotions     ← AI 追加情绪定义（对应 DSH 的 define 块）
 ```
 
-DSH 里的 `canvas` 围栏协议与 `express_emotion` 的入参是**同一份字段**；MCP 侧不再区分 mood/define/diagram，先只移植 mood。
+MCP 的 `express_emotion` 渲染单幅情绪设计，接受 DSH 情绪块里的基础字段和分层构图。它不读取 DSH 的模型身份、签名文件和会话历史。依赖先前画面的设计应先由宿主解析为完整字段，再交给独立渲染器。
+
+基础光支持平稳、呼吸与错拍节奏。分层画面的强度也会影响各层透明度。系统开启减少动态效果时显示静态构图，可用 `?t=2` 将动画定格在第二秒验证。
 
 **协议 v3（v1.26 起）**：`express_emotion` 接受 L0–L3 全部表达——`palette/intensity`、`form/motion`、`layers`（开放 primitive 名 + transform/mask/blend/grain/gloss/direction）、`macros`、`seed/variation`、`keyframes`、`afterglow`、层间 `relations`。未知词汇不会被拒绝：server 用 core 的 `planExpressionV3` 规划，返回 `tier`、`layers` 数量与 `degradations`（宿主可记录/展示），渲染器需按同一降级链落到可见保底。
 

@@ -76,11 +76,22 @@
         "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
         "angle": { "type": "number", "minimum": -180, "maximum": 180 },
         "rotation": { "type": "number", "minimum": -180, "maximum": 180 },
+        "offset": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": -1, "maximum": 1 } },
         "paletteSlot": { "type": "string", "maxLength": 24 },
         "blend": { "type": "string", "maxLength": 24 },
         "grain": { "type": "number", "minimum": 0, "maximum": 1 },
         "gloss": { "type": "number", "minimum": 0, "maximum": 1 },
-        "direction": { "type": "string", "maxLength": 24 },
+        "direction": {
+          "type": ["string", "object"],
+          "maxLength": 24,
+          "properties": {
+            "type": { "type": "string", "maxLength": 24 },
+            "angle": { "type": "number", "minimum": -180, "maximum": 180 },
+            "lean": { "type": "number", "minimum": -180, "maximum": 180 },
+            "reach": { "type": "number", "minimum": -180, "maximum": 180 },
+            "contract": { "type": "number", "minimum": -180, "maximum": 180 }
+          }
+        },
         "transform": { "type": "object", "additionalProperties": true },
         "mask": { "type": "object", "additionalProperties": true },
         "motion": { "type": "object", "additionalProperties": true },

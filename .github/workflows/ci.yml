@@ -12,10 +12,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Shared voice logic
+        run: node scripts/sync-voice.mjs
       - name: Syntax check (client half)
         run: node --check client.js
       - name: Syntax check (host half)
         run: node --input-type=module -e "await import('./index.js'); console.log('index.js loads')"
+      - name: Linked DSH host loader
+        run: node scripts/check-dsh-runtime.mjs
+      - name: Client slots and host instructions
+        run: node scripts/check-client.mjs
+      - name: Read-only timeline navigation
+        run: node scripts/check-replay.mjs
+      - name: Visual language and emotional continuity
+        run: node scripts/check-voice.mjs
+      - name: AI-owned cross-chat vocabulary
+        run: node scripts/check-vocabulary.mjs
       - name: Fence extractor regression
         run: node scripts/check-fence-regex.mjs
       - name: Docs consistency

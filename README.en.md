@@ -1,239 +1,177 @@
 # AI Dream
 
-[![ci](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml/badge.svg)](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml)
+**A shape for every feeling.**　[简体中文](README.md) · English
 
-> **A**rtificial **I**ntelligence **D**riven **R**eal-time **E**motional **A**mbient **M**edium
-> A shape for every feeling.
+[![CI](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml/badge.svg)](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/dsh-ai-dream?label=npm)](https://www.npmjs.com/package/dsh-ai-dream) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-An **emotional outlet for AI** in [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
-A continuously flowing light in the right sidebar — not a diagram of the conversation, but a visual of how the model feels right now.
+AI Dream gives models a canvas in the right sidebar of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) Web. As you chat, a model can add light, colour and movement to a reply. It chooses what to draw and when to let the words stand alone.
 
-![AI Dream mood loop](https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/demo.gif)
+**How would two models draw the same moment?**
 
-> The clip is rendered from `docs/demo.html`, a standalone recreation of the glow (6 s loop: calm → warm → curious → calm) — **not a screenshot of the DSH UI**. Real DSH UI screenshots are in the Screenshots section below (captured by an automated GUI self-test).
->
-> **Live preview**: <https://hanmozhang0909.github.io/ai-dream/demo.html> (open in a browser, no DSH required)
+> One afternoon I dug out an old radio. Through the static came the opening bars of a song I hadn’t heard in years.
 
-## What it is
+![Two DSH Web recordings. Flash draws fine orbits around a golden ring on the left. Pro sends thin ribbons through an amber ring on the right.](docs/model-voices.webp)
 
-A pure-visual window for an AI to express its own emotional state:
+On the left, DeepSeek-V4.1-Flash called the scene [旧午后, “An afternoon long ago”](docs/screenshot-voice-flash.png). Seven fine orbits circle the light. On the right, DeepSeek-V4-Pro chose [旧频, “An old frequency”](docs/screenshot-voice-pro.png). Seven ribbons run through the centre. We recorded separate DSH Web conversations. Each model chose its own linework and rhythm.
 
-- **Not a thinking canvas** — it does not draw the structure of an answer;
-- **Pure visual** — no text on the canvas at all; colour, light, motion and form carry the meaning;
-- **Model-driven** — the model decides each turn whether and how to express something;
-- **Continuous** — a `requestAnimationFrame` engine interpolates every parameter frame by frame, so changes glide instead of cutting; with no new input the glow slowly decays back to a calm baseline;
-- **Two modes** — the emotional ambient light is primary; structural `diagram` / `cards` remain as a secondary mode for when an explanation really needs a shape.
-
-## Install
-
-Requires the DSH Web GUI (`profile=web`).
-
-| Option | How |
-|---|---|
-| **Local directory** | **Plugins → Add plugin** → pick **this directory** (absolute path) |
-| **npm** | Published on npm: Plugins → Add plugin → package name `dsh-ai-dream` (or `npm i dsh-ai-dream`) |
-| **Git** | Plugins → Add plugin → `https://github.com/HanmoZhang0909/ai-dream` (or `github:HanmoZhang0909/ai-dream#main`) |
-
-Refresh the page when prompted, then open the right sidebar and pick the **AI Dream** card on the guide page.
-
-Notes:
-
-- Zero build: no `pnpm build`, no `node_modules`.
-- The plugin injects a canvas convention into the **system prompt of every session** in that profile (that is what lets the model express itself); disable the plugin to remove it.
-- If nothing appears, hard-refresh (Ctrl+F5); replacing client bundles may need one DSH restart.
+[See six live examples](https://hanmozhang0909.github.io/ai-dream/gallery.html) · [Quick start](#quick-start) · [Four editions of one word](#four-editions-of-one-word) · [Memory and privacy](#memory-and-privacy) · [Development and testing](#development-and-testing)
 
 ## Quick start
 
-1. **Install and refresh** using one of the options above (Ctrl+F5 if nothing changes).
-2. **Open the canvas**: right sidebar → guide page → **AI Dream** card. A neutral idle glow appears.
-3. **Just chat** — no commands needed. When something is worth feeling, the model decides to express it.
-4. **Watch it play**: a small "updated" pill appears in the conversation and the light **glides** to the new emotion (no frame cut); after a few quiet seconds it slowly settles back.
-5. **Trigger it manually (optional)**: say "express your current state", or paste:
+> **Install `main` for the cross-chat vocabulary and read-only canvas shown here.** [npm](https://www.npmjs.com/package/dsh-ai-dream) and the [market index](docs/index.json) currently point to `3.0.10`. See [unreleased changes](CHANGELOG.md#unreleased) for the differences.
 
-```canvas
-{"kind":"mood","schema":2,"name":"curious","intensity":0.7,"palette":{"core":"#ffe9a8","tone":"#ff9f43"},"form":"spiral","transition":{"style":"soft","speed":"medium"}}
-```
+You’ll need Node.js 24 or later and DSH Web. The minimum declared DSH version is `0.2.2-rc.3`, which we used for these tests. The plugin runs directly from the repository without a build or a separate `npm install`.
 
-Notes:
+1. Run `dsh web` in a terminal, or open **Plugins** if DSH Web is already running.
+2. In **Add plugin**, enter `github:HanmoZhang0909/ai-dream#main`. You can also use a local checkout as described below.
+3. Refresh when prompted. Open **AI Dream** from the right sidebar or select **已更新到 Dream** (“Updated in Dream”) under a reply.
+4. Start a chat. Try “I almost squashed my first clay cup because the rim came out crooked.” Then add “My teacher showed me the dent was just the right size for my thumb.” Watch for a shift in the drawing.
 
-- **It does not draw every turn** by design — only when there is something to express; otherwise the glow decays back to baseline.
-- **Signature is generated automatically**: after the first message of a session the host designs this assistant's own emotional vocabulary (6-10 emotions) from the conversation so far; later blocks reference it by name, and the model may add emotions with a `define` block ("已定义 N 个情绪").
-- **Not persistent**: the canvas reads the newest `canvas` block from the loaded conversation only; the signature lives in the session log.
-- **You can calibrate it**: three quiet controls under the canvas — 「不像」/「再强一点」/「再淡一点」 — apply immediately and are remembered locally.
-- **Replay emotions**: scroll up and the canvas follows that turn's emotion; a 「回看 · 第 N 轮 · 回到最新」 hint appears at the bottom — click it to jump back to live.
-- **Mini emotion timeline**: the colour dots under the canvas are the most recent expressed turns; click one to replay it.
-- **First-run hint**: the first time the canvas opens it explains the dots and calibration buttons; dismiss with 知道了 or wait 5 seconds, then it never shows again.
-- **Canvas calibration**: the three buttons only tune the glow (不像 / 再强一点 / 再淡一点); each click shows a short note, the ±0.4 bound reports 「已到上限」, and it never changes the AI's replies.
-- **Sync to AI**: 「同步给 AI」 next to the calibration row exports a copy-ready model-side calibration JSON (with the file path and caveats). Paste it into `calibration.json` and reload the plugin — then the AI expresses with that preference too, not just the canvas.
-- **Before the first expression**: the canvas shows a smaller, slower "sleeping" glow with 「还没有感受可以成形状 / 发送消息后画布会亮起」; dots and calibration appear only after the AI expresses once.
-- **Emotion vocabulary**: the 「情绪词表 · N」 pill in the top-right opens the list of emotions this AI defined (colour dot + name); close it with Esc, ✕, or by clicking outside.
-- **Streaming expressions**: while the assistant is still writing the canvas block the glow already starts drifting towards the new emotion; a 「画布生成中…（预览）」 hint appears at the bottom while streaming and disappears when the block completes.
-- **Keyboard**: Tab into the dot row, then ←/→ (Home/End jump to the ends) to move focus and Enter/Space to replay that turn; press Esc while replaying to return to live.
-- **Weather forms**: besides cloud/ring/streak/spiral the AI can now use `rain` (fine diagonal threads) and `fog` (a wide, vertically fading haze) — protocol v2.1, additive and backward compatible.
-- **Custom shapes and motion (protocol v3)**: the AI can compose layers, masks, blends, inter-layer relations (follow/converge/split/echo), keyframes and seeded variation — not just colours and preset forms. Unknown vocabulary is never rejected: renderers degrade gracefully via fallbacks, never blank and never crash. v2 expressions keep working.
-- **To turn it off**: disable `dsh-ai-dream` on the Plugins page; the injected prompt section goes with it.
+<details>
+<summary>Install from a local directory, npm or Discover</summary>
 
-## Screenshots
-
-Real screenshots from automated GUI self-tests (the right pane is the Dream canvas; it changes with the session's emotions):
-
-<p>
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-live.png" alt="Live expression" width="48%">
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-empty.png" alt="Waiting state" width="48%">
-</p>
-<p>
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-rain.png" alt="Weather form: rain" width="48%">
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-replay.png" alt="Replaying one turn" width="48%">
-</p>
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| No **AI Dream** card on the guide page | Check `profile=web`, plugin enabled; hard-refresh (Ctrl+F5); restart DSH once if needed |
-| Tab says "nothing can view this content" | That is a stale tab instance: close it and reopen from the guide card |
-| The `canvas` block did not collapse into a pill | Make sure the block opens at the **start of a line** and is closed; refresh if the plugin is not loaded |
-| Editing `client.js` changes nothing | Client bundles are cached: refresh; disable/enable the plugin, or restart DSH |
-| No animation | `prefers-reduced-motion` disables animation by design |
-
-## Usage
-
-Chat normally. When the model feels something it may emit one `canvas` block; the block collapses into a clickable pill in the conversation and the right-sidebar ambient light performs it.
-
-### Mood mode (primary, protocol v2)
-
-The model may pick a built-in mood, or **define its own emotion** (name + palette + motion + form):
-
-```canvas
-{"kind":"mood","schema":2,"name":"the unease of being seen through","intensity":0.7,"palette":{"base":"#0b0a12","core":"#e8d9ff","tone":"#9a7aa6","spectrum":["#c9a3e0","#6a4b8f"]},"motion":{"speed":0.6,"amplitude":0.5,"rhythm":"uneven"},"form":"streak","transition":{"style":"burst","speed":"fast"}}
-```
-
-Omit `palette` to reuse a built-in palette:
-
-```canvas
-{"kind":"mood","name":"warm","intensity":0.65}
-```
-
-- `name`: free-text emotion name (history/debug only, never rendered)
-- `mood`: optional built-in key used as palette fallback
-- `palette.base/core/tone/spectrum`: AI-authored colours (hex; missing fields fall back)
-- `motion.speed/amplitude/rhythm`: motion speed, breathing amplitude, rhythm
-- `form`: `cloud` / `ring` / `streak` / `spiral`
-- `intensity`: 0.2–1.0
-- `transition.style/speed`: `soft`/`ripple`/`burst`/`dissolve`/`snap` × `slow`/`medium`/`fast`
-
-Built-in fallbacks: calm, curious, uneasy, warm, tired, excited, focused, amused, neutral.
-
-> Full protocol and validation rules: [docs/expression-protocol.md](docs/expression-protocol.md).
-
-### Thinking modes (secondary)
-
-```canvas
-{"kind":"diagram","nodes":[{"id":"a","label":"short label"}],"edges":[{"from":"a","to":"b"}]}
-```
-
-```canvas
-{"kind":"cards","cards":[{"title":"short title","body":"one or two sentences"}]}
-```
-
-## Architecture
-
-```
-Plugin bundle
-├── index.js          Host half: injects the canvas convention into the system prompt
-├── client.js         Client half: single-file lazy-CJS
-│   ├── right sidebar tab      sidebarRightTabs.register + sidebar.right.pane.tab
-│   ├── fence layer            conversation.chat.markdown.fence (key = canvas)
-│   └── rAF engine             target params → exponential interpolation → CSS vars → glow
-├── cordis.patch.yml
-├── locale/*.json
-└── docs/             product requirements, architecture, expression protocol
-```
-
-> Planning and trade-offs: [docs/product.md](docs/product.md), [docs/architecture.md](docs/architecture.md), [docs/expression-protocol.md](docs/expression-protocol.md).
-
-Data flow: the latest `canvas` block from the transcript → validated/normalized → target parameters → per-frame interpolation → CSS custom properties → the ambient light.
-
-Design notes:
-
-- **Zero dependencies**: `react` comes from the host module table via `require('react')`; no third-party library is bundled;
-- **Theme-safe UI**: controls use the host `--dsw-alias-*` tokens; the glow itself is artwork and owns its palette;
-- **Accessibility**: respects `prefers-reduced-motion` (animations stop, state jumps to target);
-- **Form changes**: `pattern` switches cross-fade two layers, so the transition stays continuous even though shapes cannot interpolate.
-
-## Development
+**Local checkout** is useful for trying changes as you develop.
 
 ```bash
-node --check client.js
-node --input-type=module -e "await import('./index.js')"
-node scripts/check-fence-regex.mjs
+git clone https://github.com/HanmoZhang0909/ai-dream.git
+cd ai-dream
+node -p "process.cwd()"
 ```
 
-Then refresh the page after editing (or wait for HMR to rebuild).
+Give the absolute path printed by the last command to **Plugins → Add plugin**. The folder should contain `package.json` and `cordis.patch.yml`. If you already have a checkout, use its root directory.
 
-## Distribution & ecosystem
+**For the npm release**, enter `dsh-ai-dream` in Add plugin. With **Discover** enabled, you can also add `https://hanmozhang0909.github.io/ai-dream/index.json` via **Add index source**. The index pins a Git commit for each release.
 
-- The npm package `dsh-ai-dream` is release-ready (the name is available on npm); until it is published, install from git or the market index below.
-- DSH discovers third-party plugins through **Discover** (the plugin market): enable the experimental plugin-market bundle once and add an **index URL** (format 1 JSON);
-- This repository ships a ready-to-add market index: `https://hanmozhang0909.github.io/ai-dream/index.json` (Discover → Add index source; validated with the official format-1 validator; installs from a commit-pinned git source);
-- The official plugin marketplace is under construction (announced 2026-11); today distribution leans on community indexes plus npm/Git installs;
-- Tag this repository with the `dsh-plugin` and `deepseek-harness` GitHub topics so it is discoverable;
-- npm publish `dsh-ai-dream`: package prepared and name checked; publishing only needs an npm login.
-- npm auto-publish: pushing a `vX.Y.Z` tag triggers `.github/workflows/publish.yml` (tag/version match → full checks → publish). Configure the `NPM_TOKEN` repository secret once (granular token with 2FA bypass); for a tokenless setup use npm Trusted Publishers (GitHub Actions).
+</details>
+
+### Around the sidebar
+
+| Where to look | What you’ll find |
+| --- | --- |
+| Canvas | A faint light waits for the first scene. The model can draw a cloud, ring, streak, spiral, rain or fog, or compose several layers. The basic glow settles over time. |
+| 情绪词表 · Vocabulary | The top-right panel shows the signature, motif and period. It groups lasting words and their meanings and editions separately from words for this chat. |
+| Dots along the bottom | Revisit the last eight visible expressions. Scroll the chat to revisit earlier loaded turns. Select **回到最新** to go live again. |
+| Chat | A preview may appear during generation. The completed block folds into a small link. Models can also use diagrams or cards to explain a structure. |
+
+**The canvas is read-only.** You can view the vocabulary and replay scenes. Pasting parameters cannot set a scene. Viewing and replay send no feedback to the model. The visuals show what the model chose to express and cannot measure its internal state.
+
+Press `Tab` to reach the dots, `←` / `→` to move, `Home` / `End` to jump to either end, and `Enter` or Space to replay. Press `Esc` to close the vocabulary or leave replay when the canvas has focus.
+
+[Waiting](docs/screenshot-empty.png) · [Live canvas](docs/screenshot-live.png) · [Rain](docs/screenshot-rain.png) · [Replay](docs/screenshot-replay.png)
+
+## Four editions of one word
+
+A cobbler was closing up. Seeing someone running towards the shop, boots in hand and a sole coming loose, he raised the shutter a little. Flash called the feeling **留半扇** (“leave the door half open”). It drew a haze, a band of light and a ring, then chose to keep the word.
+
+We told other stories in separate chats without supplying the word or specifying where the light should go. Flash kept revisiting the design.
+
+![DSH captures of editions one, three and four. The band moves to the right, then comes closer to the ring.](docs/word-evolution.png)
+
+| Story | How Flash defined the word, translated | What changed |
+| --- | --- | --- |
+| [1 · The cobbler](docs/screenshot-word-first.png) | Quietly nudging the last bit of room your way | A haze, a warm band and a ring formed the original design. |
+| [2 · The reading group](docs/screenshot-word-second.png) | A little room can also mean having no need to speak | Someone could skip reading aloud. Only the meaning changed. |
+| [3 · The hallway](docs/screenshot-word-third.png) | Giving space includes stepping away. You can be there without standing guard. | A visitor gave a friend time alone. The band moved right by 20% of the canvas width. |
+| [4 · “Don’t go far”](docs/screenshot-word-fourth.png) | Step back a little and stay within her reach | The band came halfway back and brightened slightly. The ring and haze stayed intact. |
+
+In a later story, a student declined to go on stage at graduation. The teacher brought a chair to a quiet corner and sat down. Flash used the fourth edition. When the student noticed the teacher knitting and smiled, Flash moved the ring down and to the right. It let that change belong to the moment. The dictionary still held edition four.
+
+Pro heard the same cobbler story and coined [未合, “Not quite closed”](docs/screenshot-word-pro.png). These are observations from specific conversations. Models can make different choices on another installation or in another chat. [Read the DSH Web test notes](docs/iterations.md).
+
+## Memory and privacy
+
+**A new chat can inherit a style while starting with a fresh mood history.** Within a conversation the model can carry over colour and tempo, keep particular layers, recall a scene or start again. If you switch models, each picks up its own visual history.
+
+| What the model can use | Scope | How it works |
+| --- | --- | --- |
+| Signature | Shared across chats by default | The model names its style and chooses the motif, angle, density, period and initial vocabulary. |
+| Recent scenes | This chat and model | The summary describes the last three mood expressions. The model can also recall scenes by their last eight distinct names. |
+| Local words | This chat and model | A model can keep a design for this story, even after the scene leaves the recent list. |
+| Lasting words | Up to 24 per provider and model pair | The model chooses what to keep, revise or replace. A full dictionary keeps its entries until the model makes room. Existing local words stay local unless deliberately adopted. |
+
+In a night ferry conversation, Flash had coined nine local words. On turn 15 it chose just one to keep across chats, **掠光** (“a passing gleam”). After a DSH restart, a fresh conversation described a headlight glancing off a piano key. The name and a new intensity were enough to bring all six layers back.
+
+[Nine local words](docs/screenshot-word-ferry14.png) → [The choice at turn 15](docs/screenshot-word-ferry15.png) → [The piano in a new chat](docs/screenshot-word-piano.png)
+
+### What gets stored and sent
+
+- **Local files.** DSH stores signatures and lasting designs in `signatures/` and `vocabulary/` under `~/.dsh/storages/dsh-ai-dream/` by default. Within that DSH home, personas and reasoning levels that use the same provider and model identifiers share both.
+- **Model calls.** Enabling the plugin adds expression instructions to chats in that profile. A missing signature triggers an extra request to the selected model. Inputs include the model identifier, a language preference and an optional summary of older terms during upgrades. The request excludes transcript text. Failed attempts can retry.
+- **Across chats.** Regular requests may include a compact summary of lasting names, meanings and designs. Adoption itself requires no additional model call. This mechanism leaves past messages, previous mood intensity and replay history in their original chat. Treat model-authored names and meanings as data that may cross chats.
+- **History and controls.** Each chat records changes as they happen. Revisions, replacements and disabling reuse leave historical editions intact. Set `reuseSignature` to `false` to stop reading and writing shared files. Disable the plugin in **Plugins** to remove its prompt instructions.
+
+## Six studies in light
+
+[![Tidal Eye, Embers, Butterfly Dream, Rainfall, Resonance and After Sunset.](docs/gallery.png)](https://hanmozhang0909.github.io/ai-dream/gallery.html)
+
+[Watch in a browser](https://hanmozhang0909.github.io/ai-dream/gallery.html) · [Offline preview](docs/gallery.html) · [Six original designs](examples/gallery.json)
+
+These studies use the standalone renderer. We varied colour, position and motion within each composition, then saved the resulting designs for comparison. The DSH recordings above show actual model responses. Download and open `docs/gallery.html` to play the six studies offline, with no account or access to model memory.
 
 ## Configuration
 
-Add a config block to the plugin row in your profile's `cordis.patch.yml` (for example `~/.dsh/profiles/web/cordis.patch.yml`):
+The defaults work out of the box. For deployment settings, locate the existing `dsh-ai-dream` entry in the Web profile’s `cordis.patch.yml`, usually `~/.dsh/profiles/web/cordis.patch.yml`. Add or merge the `config` section on that entry to avoid registering the plugin twice.
 
 ```yaml
 - id: ai-canvas
   name: dsh-ai-dream
   config:
-    signatureEmotions: 8
-    holdSeconds: 6
-    decaySeconds: 3
-    defaultIntensity: 0.6
-    allowInlinePalette: true
-    signatureEnabled: true
+    reuseSignature: false
 ```
 
-| Field | Default | Range | Meaning |
-|---|---|---|---|
-| `signatureEnabled` | true | boolean | Automatically design the emotion signature at session start |
-| `reuseSignature` | true | boolean | Reuse the last persisted signature in new sessions (saves one model call) |
-| `replayEnabled` | true | boolean | Enable scroll replay (off = the canvas only follows the newest expression) |
-| `calibrationEnabled` | true | boolean | Show the calibration controls under the canvas |
-| `signatureEmotions` | 8 | 4–12 | How many emotions the signature holds |
-| `holdSeconds` | 6 | 1–60 | How long the current state is held without new expressions |
-| `decaySeconds` | 3 | 0.5–30 | How long the glow takes to settle back to baseline |
-| `defaultIntensity` | 0.6 | 0.2–1 | Intensity used when a block omits it |
-| `allowInlinePalette` | true | boolean | Allow the model to emit palettes inline |
+This example turns off cross-chat file access for signatures and lasting words. Once DSH reloads the configuration, the next message in a chat carries the settings to the client.
 
-Configuration applies on the session's next message (the host commits a config record; the client clamps the same values).
+<details>
+<summary>All eight settings and defaults</summary>
 
-### Model-side calibration (optional)
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `signatureEnabled` | `true` | Prepare and use model signatures. Turning this off also stops file access for lasting words. |
+| `reuseSignature` | `true` | Reuse signatures and lasting words across chats. A chat can still have its own signature with reuse off. |
+| `signatureEmotions` | `8` | Number of terms requested when creating a signature, from 4 to 12. |
+| `replayEnabled` | `true` | Show the timeline and enable scroll replay. Turn off to follow only the latest scene. |
+| `holdSeconds` | `6` | How long the basic glow holds its state, from 1 to 60 seconds. |
+| `decaySeconds` | `3` | How long the basic glow takes to settle, from 0.5 to 30 seconds. |
+| `defaultIntensity` | `0.6` | Fallback when the model omits a valid intensity, from 0.2 to 1. |
+| `allowInlinePalette` | `true` | Allow the model to supply colours directly in an expression. |
 
-Beyond the three canvas buttons you can write a local calibration file so the host injects it into the system prompt (it shapes how the model expresses, not just the visuals):
+</details>
 
-`~/.dsh/storages/dsh-ai-dream/calibration.json`
+## Troubleshooting
 
-```json
-{ "tone": "more restrained, avoid drama", "note": "no heavy colours", "intensity": 0.5 }
+| Symptom | What to check |
+| --- | --- |
+| Missing AI Dream card | Check the `web` profile and enable the plugin. Hard-refresh the page or restart DSH. Close a stale tab and reopen it from the sidebar. |
+| A reply leaves the scene unchanged | The model may have chosen text alone. Check whether you’re in replay. Only valid assistant `canvas` blocks update Dream. A same-turn copy of a pasted design stays in the chat as code. |
+| No lasting words | Check that you installed `main`, enabled signatures and reuse, and kept the same provider and model identifiers. Only a successfully completed main-chat reply can adopt a word. |
+| No animation or missing history | The system’s reduced-motion setting stops animations. Replay is limited to loaded replies. Scroll up to load older turns. |
+| Recent features missing | Check whether DSH is loading a release build. Re-enable the plugin and refresh after a client update. Restart DSH after changing host code. |
+
+## Development and testing
+
+`index.js` supplies DSH with the expression instructions and the current model’s visual summary. The model can append a `canvas` block to a reply. `client.js` resolves it by author and turn. `renderer/core.mjs` provides colour, layer and animation logic. The modules in `host/` manage model identity, signatures and dictionary editions.
+
+Here is the actual block from the piano story. With 掠光 already in the dictionary, the client could reconstruct all six layers.
+
+```canvas
+{"kind":"mood","schema":2,"name":"掠光","intensity":0.62}
 ```
 
-- `tone` ≤ 200 chars, `note` ≤ 120 chars; control characters are stripped; `intensity` is clamped to 0.2–1.
-- Edit it, then disable/enable the plugin once (the host reads it at load); the next prompts contain a `## Calibration` section.
+Start with a [complete layered example](examples/v3/lyrical.json) to see how a design is drawn from scratch. `remember: true` keeps a design in this chat, `remember: "voice"` requests a lasting entry, and `layerEdits` adjusts individual strokes. The [expression protocol](docs/expression-protocol.md) covers the fields and validation rules.
 
-## Known limitations
+```bash
+npm run check
+node scripts/check-vocabulary-scale.mjs
+node scripts/check-mcp-renderer.mjs
+```
 
-- Canvas state is derived from loaded chat nodes only — not persisted across sessions;
-- Built-in moods are a fallback vocabulary; AI-authored palettes are validated and clamped, with per-field fallback;
-- Only `canvas` fenced blocks are rendered;
-- A failed block keeps the previous visual and leaves the raw text in the conversation;
-- Replacing client bundles may require one DSH restart;
-- Built for the DSH 0.2.x **preview**: host plugin APIs are still moving fast; if an upgrade breaks loading, pin the last verified DSH version or wait for an update. Back up `~/.dsh/storages/dsh-ai-dream` before upgrades;
-- Privacy: the plugin only reads `canvas` blocks from chat messages and its own local storage directory (signature/calibration/config); it makes no outbound network requests. The MCP renderer is an optional portable prototype running inside a host-sandboxed iframe.
+These run the main regression suite, a temporary dictionary test with 120 loads and 40 revisions, and a standalone renderer check using local Chrome. After editing `renderer/core.mjs`, `resources/ai-dream.html` or `examples/gallery.json`, run `node scripts/sync-voice.mjs --write` to refresh the client and offline gallery before testing.
 
-## License
+| Topic | Resources |
+| --- | --- |
+| Goals, implementation and evidence | [Product notes](docs/product.md) · [Architecture](docs/architecture.md) · [Test notes](docs/iterations.md) |
+| Layers, keyframes, diagrams and cards | [Protocol v3](docs/protocol-v3.md) · [JSON Schema](docs/protocol-v3.schema.json) · [Examples](examples/moods.md) |
+| Other hosts | The [MCP prototype](docs/mcp-app.md) renders individual designs independently of DSH signatures and session memory. |
+| Contributing | [Contributor guide](CONTRIBUTING.md) · [Documentation index](docs/README.md) · [Changelog](CHANGELOG.md) |
 
-[MIT](LICENSE)
+AI Dream · Artificial Intelligence Driven Real-time Emotional Ambient Medium · [MIT license](LICENSE)

@@ -1,0 +1,1107 @@
+{
+  "seed": 89857729,
+  "specs": [
+    {
+      "kind": "mood",
+      "schema": 3,
+      "name": "潮汐眼",
+      "seed": 1761503,
+      "variation": 0.3309,
+      "intensity": 0.7272,
+      "motion": {
+        "speed": 0.9607,
+        "rhythm": "breathing",
+        "amplitude": 0.42
+      },
+      "palette": {
+        "base": "#040f1e",
+        "core": "#d4ffff",
+        "tone": "#0b4293",
+        "spectrum": [
+          "#44f6ee",
+          "#5181ff",
+          "#9ee6ff"
+        ]
+      },
+      "layers": [
+        {
+          "primitive": "haze",
+          "paletteSlot": "tone",
+          "size": 0.98,
+          "opacity": 0.93,
+          "softness": 0.94,
+          "offset": [
+            0.0452,
+            -0.0309
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1163,
+              "depth": 0.0307
+            }
+          }
+        },
+        {
+          "primitive": "haze",
+          "paletteSlot": "spectrum0",
+          "size": 0.37,
+          "opacity": 0.41,
+          "softness": 0.94,
+          "offset": [
+            -0.0648,
+            0.029099999999999997
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1871,
+              "depth": 0.033
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum1",
+          "size": 0.6679,
+          "opacity": 0.48,
+          "softness": 0.9,
+          "offset": [
+            0.0452,
+            -0.0309
+          ],
+          "blend": "screen",
+          "thickness": 0.17,
+          "motion": {
+            "breath": {
+              "rate": 0.1034,
+              "depth": 0.0794
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum0",
+          "size": 0.5479,
+          "opacity": 0.81,
+          "softness": 0.23,
+          "offset": [
+            0.0452,
+            -0.0309
+          ],
+          "blend": "screen",
+          "thickness": 0.048,
+          "motion": {
+            "breath": {
+              "rate": 0.2041,
+              "depth": 0.074
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "core",
+          "size": 0.5329,
+          "opacity": 0.95,
+          "softness": 0.02,
+          "offset": [
+            0.0452,
+            -0.0309
+          ],
+          "blend": "screen",
+          "thickness": 0.004,
+          "motion": {
+            "breath": {
+              "rate": 0.2023,
+              "depth": 0.0476
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum2",
+          "size": 0.7279,
+          "opacity": 0.48,
+          "softness": 0.015,
+          "offset": [
+            0.0682,
+            -0.0399
+          ],
+          "blend": "screen",
+          "thickness": 0.001,
+          "motion": {
+            "breath": {
+              "rate": 0.1924,
+              "depth": 0.0613
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum1",
+          "size": 0.28790000000000004,
+          "opacity": 0.71,
+          "softness": 0.16,
+          "offset": [
+            0.0702,
+            -0.0109
+          ],
+          "blend": "screen",
+          "thickness": 0.008,
+          "motion": {
+            "breath": {
+              "rate": 0.2166,
+              "depth": 0.052
+            }
+          }
+        },
+        {
+          "primitive": "particles",
+          "paletteSlot": "core",
+          "size": 0.96,
+          "opacity": 0.81,
+          "softness": 0.11,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "count": 6,
+          "motion": {
+            "rotate": {
+              "speed": 0.0359
+            },
+            "breath": {
+              "rate": 0.1693,
+              "depth": 0.0594
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mood",
+      "schema": 3,
+      "name": "余烬",
+      "seed": 1461719,
+      "variation": 0.3909,
+      "intensity": 0.8689,
+      "motion": {
+        "speed": 1.0152,
+        "rhythm": "breathing",
+        "amplitude": 0.42
+      },
+      "palette": {
+        "base": "#210c1b",
+        "core": "#fff4ba",
+        "tone": "#c82d32",
+        "spectrum": [
+          "#ff692a",
+          "#f09a48",
+          "#824a8c"
+        ]
+      },
+      "layers": [
+        {
+          "primitive": "haze",
+          "paletteSlot": "tone",
+          "size": 0.97,
+          "opacity": 0.7,
+          "softness": 0.94,
+          "offset": [
+            0.09,
+            -0.09
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1056,
+              "depth": 0.0542
+            }
+          }
+        },
+        {
+          "primitive": "haze",
+          "paletteSlot": "spectrum2",
+          "size": 0.56,
+          "opacity": 0.48,
+          "softness": 0.94,
+          "offset": [
+            -0.16,
+            0.13
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1909,
+              "depth": 0.0284
+            }
+          }
+        },
+        {
+          "primitive": "band",
+          "paletteSlot": "spectrum0",
+          "size": 0.58,
+          "opacity": 0.77,
+          "softness": 0.98,
+          "offset": [
+            0.02,
+            0.025
+          ],
+          "blend": "screen",
+          "angle": -35.1577,
+          "thickness": 0.5,
+          "motion": {
+            "drift": {
+              "x": 0.02,
+              "y": -0.02,
+              "speed": 0.4298
+            }
+          }
+        },
+        {
+          "primitive": "band",
+          "paletteSlot": "spectrum1",
+          "size": 0.11,
+          "opacity": 0.83,
+          "softness": 0.62,
+          "offset": [
+            0,
+            0.01
+          ],
+          "blend": "screen",
+          "angle": -30.1577,
+          "thickness": 0.08,
+          "motion": {
+            "drift": {
+              "x": 0.02,
+              "y": -0.02,
+              "speed": 0.4579
+            }
+          }
+        },
+        {
+          "primitive": "band",
+          "paletteSlot": "core",
+          "size": 0.02,
+          "opacity": 0.86,
+          "softness": 0.07,
+          "offset": [
+            -0.02,
+            0.002
+          ],
+          "blend": "screen",
+          "angle": -28.1577,
+          "thickness": 0.003,
+          "motion": {
+            "drift": {
+              "x": 0.02,
+              "y": -0.02,
+              "speed": 0.3278
+            }
+          }
+        },
+        {
+          "primitive": "lines",
+          "paletteSlot": "spectrum0",
+          "size": 0.63,
+          "opacity": 0.37,
+          "softness": 0.4,
+          "offset": [
+            -0.05,
+            0.07
+          ],
+          "blend": "screen",
+          "angle": -23.1577,
+          "thickness": 0.09,
+          "count": 2,
+          "motion": {
+            "drift": {
+              "x": 0.016,
+              "y": 0.012,
+              "speed": 0.4351
+            }
+          }
+        },
+        {
+          "primitive": "particles",
+          "paletteSlot": "spectrum1",
+          "size": 0.96,
+          "opacity": 0.82,
+          "softness": 0.11,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "count": 6,
+          "motion": {
+            "rotate": {
+              "speed": 0.0713
+            },
+            "breath": {
+              "rate": 0.156,
+              "depth": 0.0772
+            }
+          }
+        },
+        {
+          "primitive": "particles",
+          "paletteSlot": "core",
+          "size": 0.96,
+          "opacity": 0.51,
+          "softness": 0.11,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "count": 4,
+          "motion": {
+            "rotate": {
+              "speed": -0.1147
+            },
+            "breath": {
+              "rate": 0.1328,
+              "depth": 0.0748
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mood",
+      "schema": 3,
+      "name": "蝶梦",
+      "seed": 2484833,
+      "variation": 0.3499,
+      "intensity": 0.7259,
+      "motion": {
+        "speed": 1.0688,
+        "rhythm": "breathing",
+        "amplitude": 0.42
+      },
+      "palette": {
+        "base": "#130829",
+        "core": "#f7c7f1",
+        "tone": "#560b9d",
+        "spectrum": [
+          "#ff6cce",
+          "#9275ff",
+          "#6ce6fa"
+        ]
+      },
+      "layers": [
+        {
+          "primitive": "haze",
+          "paletteSlot": "tone",
+          "size": 0.93,
+          "opacity": 0.84,
+          "softness": 0.94,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1367,
+              "depth": 0.041
+            }
+          }
+        },
+        {
+          "primitive": "spiral",
+          "paletteSlot": "spectrum0",
+          "size": 0.84,
+          "opacity": 0.8,
+          "softness": 0.32,
+          "offset": [
+            -0.088,
+            0.005
+          ],
+          "blend": "screen",
+          "angle": 84.9517,
+          "motion": {
+            "rotate": {
+              "speed": 0.103
+            },
+            "breath": {
+              "rate": 0.1718,
+              "depth": 0.0295
+            }
+          }
+        },
+        {
+          "primitive": "spiral",
+          "paletteSlot": "spectrum2",
+          "size": 0.84,
+          "opacity": 0.79,
+          "softness": 0.33,
+          "offset": [
+            0.088,
+            -0.005
+          ],
+          "blend": "screen",
+          "angle": -95.0483,
+          "motion": {
+            "rotate": {
+              "speed": -0.0857
+            },
+            "breath": {
+              "rate": 0.2177,
+              "depth": 0.0725
+            }
+          }
+        },
+        {
+          "primitive": "spiral",
+          "paletteSlot": "core",
+          "size": 0.84,
+          "opacity": 0.59,
+          "softness": 0.22,
+          "offset": [
+            0.009,
+            0.001
+          ],
+          "blend": "screen",
+          "angle": 39.9517,
+          "motion": {
+            "rotate": {
+              "speed": 0.0891
+            },
+            "breath": {
+              "rate": 0.1985,
+              "depth": 0.0356
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum0",
+          "size": 0.57,
+          "opacity": 0.27,
+          "softness": 0.3,
+          "offset": [
+            0.02,
+            0.01
+          ],
+          "blend": "screen",
+          "thickness": 0.012,
+          "motion": {
+            "breath": {
+              "rate": 0.174,
+              "depth": 0.0677
+            }
+          }
+        },
+        {
+          "primitive": "lines",
+          "paletteSlot": "core",
+          "size": 0.7,
+          "opacity": 0.22,
+          "softness": 0.58,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "angle": -35.1577,
+          "thickness": 0.04,
+          "count": 3,
+          "motion": {
+            "drift": {
+              "x": 0.016,
+              "y": 0.012,
+              "speed": 0.3977
+            }
+          }
+        },
+        {
+          "primitive": "particles",
+          "paletteSlot": "core",
+          "size": 0.96,
+          "opacity": 0.6,
+          "softness": 0.11,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "count": 5,
+          "motion": {
+            "rotate": {
+              "speed": 0.1104
+            },
+            "breath": {
+              "rate": 0.1113,
+              "depth": 0.0275
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mood",
+      "schema": 3,
+      "name": "雨幕",
+      "seed": 5986407,
+      "variation": 0.3075,
+      "intensity": 0.8182,
+      "motion": {
+        "speed": 0.8444,
+        "rhythm": "breathing",
+        "amplitude": 0.42
+      },
+      "palette": {
+        "base": "#040d13",
+        "core": "#a7ffe6",
+        "tone": "#005466",
+        "spectrum": [
+          "#08ca96",
+          "#0b69aa",
+          "#a2ecff"
+        ]
+      },
+      "layers": [
+        {
+          "primitive": "haze",
+          "paletteSlot": "tone",
+          "size": 0.95,
+          "opacity": 0.9,
+          "softness": 0.94,
+          "offset": [
+            0.03,
+            -0.01
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.202,
+              "depth": 0.0332
+            }
+          }
+        },
+        {
+          "primitive": "haze",
+          "paletteSlot": "spectrum0",
+          "size": 0.5,
+          "opacity": 0.48,
+          "softness": 0.94,
+          "offset": [
+            0.1,
+            0.11
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1486,
+              "depth": 0.0432
+            }
+          }
+        },
+        {
+          "primitive": "band",
+          "paletteSlot": "spectrum1",
+          "size": 0.6,
+          "opacity": 0.62,
+          "softness": 0.8,
+          "offset": [
+            -0.14,
+            0.04
+          ],
+          "blend": "screen",
+          "angle": 84.9517,
+          "thickness": 0.45,
+          "motion": {
+            "drift": {
+              "x": 0.02,
+              "y": -0.02,
+              "speed": 0.5989
+            }
+          }
+        },
+        {
+          "primitive": "lines",
+          "paletteSlot": "spectrum0",
+          "size": 0.7,
+          "opacity": 0.84,
+          "softness": 0.78,
+          "offset": [
+            -0.08,
+            0.04
+          ],
+          "blend": "screen",
+          "angle": 84.9517,
+          "thickness": 0.23,
+          "count": 3,
+          "motion": {
+            "drift": {
+              "x": 0.016,
+              "y": 0.012,
+              "speed": 0.365
+            }
+          }
+        },
+        {
+          "primitive": "lines",
+          "paletteSlot": "spectrum2",
+          "size": 0.44,
+          "opacity": 0.68,
+          "softness": 0.24,
+          "offset": [
+            0.07,
+            -0.04
+          ],
+          "blend": "screen",
+          "angle": 83.9517,
+          "thickness": 0.07,
+          "count": 2,
+          "motion": {
+            "drift": {
+              "x": 0.016,
+              "y": 0.012,
+              "speed": 0.2662
+            }
+          }
+        },
+        {
+          "primitive": "lines",
+          "paletteSlot": "core",
+          "size": 0.22,
+          "opacity": 0.49,
+          "softness": 0.11,
+          "offset": [
+            0.12,
+            -0.02
+          ],
+          "blend": "screen",
+          "angle": 87.9517,
+          "thickness": 0.01,
+          "count": 5,
+          "motion": {
+            "drift": {
+              "x": 0.016,
+              "y": 0.012,
+              "speed": 0.2895
+            }
+          }
+        },
+        {
+          "primitive": "band",
+          "paletteSlot": "core",
+          "size": 0.04,
+          "opacity": 0.61,
+          "softness": 0.22,
+          "offset": [
+            0.12,
+            -0.04
+          ],
+          "blend": "screen",
+          "angle": 85.9517,
+          "thickness": 0.025,
+          "motion": {
+            "drift": {
+              "x": 0.02,
+              "y": -0.02,
+              "speed": 0.5171
+            }
+          }
+        },
+        {
+          "primitive": "particles",
+          "paletteSlot": "core",
+          "size": 0.96,
+          "opacity": 0.66,
+          "softness": 0.11,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "count": 6,
+          "motion": {
+            "rotate": {
+              "speed": 0.0696
+            },
+            "breath": {
+              "rate": 0.176,
+              "depth": 0.0454
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mood",
+      "schema": 3,
+      "name": "共振",
+      "seed": 1583326,
+      "variation": 0.3655,
+      "intensity": 0.8846,
+      "motion": {
+        "speed": 0.7457,
+        "rhythm": "breathing",
+        "amplitude": 0.42
+      },
+      "palette": {
+        "base": "#170f20",
+        "core": "#ffe6ce",
+        "tone": "#722745",
+        "spectrum": [
+          "#ff7952",
+          "#c861dd",
+          "#ffae85"
+        ]
+      },
+      "layers": [
+        {
+          "primitive": "haze",
+          "paletteSlot": "tone",
+          "size": 0.98,
+          "opacity": 0.64,
+          "softness": 0.94,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.2114,
+              "depth": 0.0422
+            }
+          }
+        },
+        {
+          "primitive": "haze",
+          "paletteSlot": "spectrum0",
+          "size": 0.52,
+          "opacity": 0.58,
+          "softness": 0.94,
+          "offset": [
+            -0.15,
+            0.04
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1667,
+              "depth": 0.0611
+            }
+          }
+        },
+        {
+          "primitive": "haze",
+          "paletteSlot": "spectrum1",
+          "size": 0.52,
+          "opacity": 0.58,
+          "softness": 0.94,
+          "offset": [
+            0.15,
+            -0.04
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1017,
+              "depth": 0.0532
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum0",
+          "size": 0.62,
+          "opacity": 0.86,
+          "softness": 0.39,
+          "offset": [
+            -0.125,
+            0.027
+          ],
+          "blend": "screen",
+          "thickness": 0.059,
+          "motion": {
+            "breath": {
+              "rate": 0.2199,
+              "depth": 0.046
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum1",
+          "size": 0.61,
+          "opacity": 0.9,
+          "softness": 0.55,
+          "offset": [
+            0.125,
+            -0.027
+          ],
+          "blend": "screen",
+          "thickness": 0.083,
+          "motion": {
+            "breath": {
+              "rate": 0.204,
+              "depth": 0.0591
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "core",
+          "size": 0.56,
+          "opacity": 0.71,
+          "softness": 0.015,
+          "offset": [
+            -0.14,
+            0.032
+          ],
+          "blend": "screen",
+          "thickness": 0.002,
+          "motion": {
+            "breath": {
+              "rate": 0.117,
+              "depth": 0.0653
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum2",
+          "size": 0.66,
+          "opacity": 0.84,
+          "softness": 0.05,
+          "offset": [
+            0.13,
+            -0.024
+          ],
+          "blend": "screen",
+          "thickness": 0.005,
+          "motion": {
+            "breath": {
+              "rate": 0.2092,
+              "depth": 0.0404
+            }
+          }
+        },
+        {
+          "primitive": "particles",
+          "paletteSlot": "spectrum2",
+          "size": 0.96,
+          "opacity": 0.48,
+          "softness": 0.11,
+          "offset": [
+            0,
+            0
+          ],
+          "blend": "screen",
+          "count": 4,
+          "motion": {
+            "rotate": {
+              "speed": 0.1022
+            },
+            "breath": {
+              "rate": 0.1273,
+              "depth": 0.0383
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mood",
+      "schema": 3,
+      "name": "日落以后",
+      "seed": 8926385,
+      "variation": 0.2357,
+      "intensity": 0.7596,
+      "motion": {
+        "speed": 0.9332,
+        "rhythm": "breathing",
+        "amplitude": 0.42
+      },
+      "palette": {
+        "base": "#0e1327",
+        "core": "#fff5cb",
+        "tone": "#652657",
+        "spectrum": [
+          "#f77880",
+          "#ffa95b",
+          "#4071e7"
+        ]
+      },
+      "layers": [
+        {
+          "primitive": "haze",
+          "paletteSlot": "spectrum2",
+          "size": 0.85,
+          "opacity": 0.55,
+          "softness": 0.94,
+          "offset": [
+            0.04,
+            0.17
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1732,
+              "depth": 0.0547
+            }
+          }
+        },
+        {
+          "primitive": "haze",
+          "paletteSlot": "tone",
+          "size": 0.93,
+          "opacity": 0.85,
+          "softness": 0.94,
+          "offset": [
+            0,
+            -0.105
+          ],
+          "blend": "screen",
+          "height": 0.9,
+          "motion": {
+            "breath": {
+              "rate": 0.1728,
+              "depth": 0.0478
+            }
+          }
+        },
+        {
+          "primitive": "haze",
+          "paletteSlot": "spectrum0",
+          "size": 0.82,
+          "opacity": 0.77,
+          "softness": 0.94,
+          "offset": [
+            0.02,
+            -0.08
+          ],
+          "blend": "screen",
+          "height": 0.3,
+          "motion": {
+            "breath": {
+              "rate": 0.1927,
+              "depth": 0.0692
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "spectrum1",
+          "size": 0.39,
+          "opacity": 0.98,
+          "softness": 0.98,
+          "offset": [
+            0.015,
+            -0.075
+          ],
+          "blend": "screen",
+          "thickness": 0.25,
+          "motion": {
+            "breath": {
+              "rate": 0.1871,
+              "depth": 0.0714
+            }
+          }
+        },
+        {
+          "primitive": "ring",
+          "paletteSlot": "core",
+          "size": 0.387,
+          "opacity": 0.85,
+          "softness": 0.16,
+          "offset": [
+            0.016,
+            -0.075
+          ],
+          "blend": "screen",
+          "thickness": 0.017,
+          "motion": {
+            "breath": {
+              "rate": 0.1602,
+              "depth": 0.0324
+            }
+          }
+        },
+        {
+          "primitive": "band",
+          "paletteSlot": "spectrum0",
+          "size": 0.47,
+          "opacity": 0.87,
+          "softness": 0.99,
+          "offset": [
+            0.02,
+            0.115
+          ],
+          "blend": "screen",
+          "angle": 4.671,
+          "thickness": 0.28,
+          "motion": {
+            "drift": {
+              "x": 0.02,
+              "y": -0.02,
+              "speed": 0.4987
+            }
+          }
+        },
+        {
+          "primitive": "band",
+          "paletteSlot": "core",
+          "size": 0.013,
+          "opacity": 0.85,
+          "softness": 0.07,
+          "offset": [
+            0.012,
+            0.115
+          ],
+          "blend": "screen",
+          "angle": 4.671,
+          "thickness": 0.008,
+          "motion": {
+            "drift": {
+              "x": 0.02,
+              "y": -0.02,
+              "speed": 0.355
+            }
+          }
+        },
+        {
+          "primitive": "lines",
+          "paletteSlot": "spectrum1",
+          "size": 0.5,
+          "opacity": 0.54,
+          "softness": 0.38,
+          "offset": [
+            0,
+            0.218
+          ],
+          "blend": "screen",
+          "angle": 4.671,
+          "thickness": 0.11,
+          "count": 6,
+          "motion": {
+            "drift": {
+              "x": 0.016,
+              "y": 0.012,
+              "speed": 0.6961
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

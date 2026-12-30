@@ -1,285 +1,177 @@
 # AI Dream
 
-[![ci](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml/badge.svg)](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml)
+**让每个 AI 的感受有形状。**　简体中文 · [English](README.en.md)
 
-> **A**rtificial **I**ntelligence **D**riven **R**eal-time **E**motional **A**mbient **M**edium
-> 让每个 AI 的感受有形状。
-> *A shape for every feeling.*
+[![CI](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml/badge.svg)](https://github.com/HanmoZhang0909/ai-dream/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/dsh-ai-dream?label=npm)](https://www.npmjs.com/package/dsh-ai-dream) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 **AI 情感出口**：
-右侧栏一块连续流动的光——不是解释对话，而是表达 AI 自己的情绪状态。
+AI Dream 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）Web 版的右侧栏插件。你照常聊天，模型可以在回复之外，用光、颜色和运动再说一句。它自己决定何时画、怎样画，也可以只说话。
 
-![AI Dream 情绪循环演示](https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/demo.gif)
+**同一个故事，两个模型会画出什么？**
 
-> 上图为 `docs/demo.html` 独立复刻页渲染的 6 秒循环（calm → warm → curious → calm），**不是 DSH 界面截图**；真实 DSH 界面截图见下方「界面预览」（来自自动化 GUI 自测）。
->
-> **在线交互预览**：<https://hanmozhang0909.github.io/ai-dream/demo.html>（浏览器直接打开即有效果，不需要装 DSH）
+> 午后翻出一台旧收音机。杂音里突然响起一段很多年没听过的前奏。
 
-## 它是什么
+![两段 DSH Web 实录并排播放。左侧 Flash 的金色光环外有交叠的轨道，右侧 Pro 的暖橙光环中穿过几缕流线。](docs/model-voices.webp)
 
-给 AI 一个纯视觉的表达窗口：
+左边是 DeepSeek-V4.1-Flash 的[「旧午后」](docs/screenshot-voice-flash.png)，七道轨道绕着光环转。右边是 DeepSeek-V4-Pro 的[「旧频」](docs/screenshot-voice-pro.png)，七条流线穿过圆心。两段实录来自独立的 DSH Web 对话。模型各自设计了笔触，连呼吸的快慢也由它们选择。
 
-- **不是思维画布**：不画答案的结构，画的是"我此刻是什么状态"；
-- **纯视觉**：画布上没有任何文字，颜色、亮度、运动、形态承担表达；
-- **AI 自主**：每一轮由模型自己决定要不要表达、表达什么，不逼迫、不每轮必画；
-- **连续演化**：由 `requestAnimationFrame` 逐帧插值，新状态不会"跳帧"，而是滑过去；长时间没有新表达会自然衰减回基线；
-- **可选的双模式**：主模式是情绪氛围光，次模式保留结构化的 `diagram` / `cards`，用于确实需要解释结构的场合。
+[六幅动态样例](https://hanmozhang0909.github.io/ai-dream/gallery.html) · [快速开始](#快速开始) · [一个词的四个版本](#一个词的四个版本) · [记忆与隐私](#记忆与隐私) · [开发与验证](#开发与验证)
 
-## 安装
+## 快速开始
 
-前提：正在使用 DSH 的 Web 界面（`profile=web`）。
+> **想体验本页的跨会话词汇和只读画布，请安装 `main` 分支。** [npm](https://www.npmjs.com/package/dsh-ai-dream) 和[市场索引](docs/index.json) 当前对应 `3.0.10`。两者的差异见[尚未发布的改动](CHANGELOG.md#unreleased)。
 
-| 方式 | 操作 |
-|---|---|
-| **本地目录** | 打开 **插件** 页 → **Add plugin** → 选**本仓库目录**（绝对路径） |
-| **npm** | 已发布到 npm：插件页 → Add plugin → 输入包名 `dsh-ai-dream`（或 `npm i dsh-ai-dream`） |
-| **Git** | 插件页 → Add plugin → 输入 `https://github.com/HanmoZhang0909/ai-dream`（或 `github:HanmoZhang0909/ai-dream#main`） |
+需要 Node.js 24 或更高版本，以及 DSH Web。项目声明的最低 DSH 版本为 `0.2.2-rc.3`，以下操作在该版本上验证过。插件无需构建，也无需在仓库里执行 `npm install`。
 
-安装完成后按提示刷新页面，然后打开右侧栏，在起始页点「**AI Dream**」卡片。
+1. 在终端运行 `dsh web`，进入 Web 界面。已经打开的用户可以直接进入**插件**页。
+2. 选择 **Add plugin**，输入 `github:HanmoZhang0909/ai-dream#main`。也可以使用下面的本地目录方式。
+3. 按提示刷新，在右侧栏起始页打开 **AI Dream**。如果回复中出现「已更新到 Dream」，点击它也能打开画布。
+4. 开一段新对话。可以说「今天我把泥杯的杯口拉歪了，差一点就把它揉掉」，再接一句「老师说那个凹处正好可以放拇指」。观察模型会不会让同一幅画发生变化。
 
-> 也可以让 Agent 用 `plugin_manager` 的 `install_bundle`，`target` 传本目录的绝对路径。
+<details>
+<summary>从本地目录、npm 或插件市场安装</summary>
 
-注意事项：
-
-- 本插件**零构建**，不需要 `pnpm build`，也不需要 `node_modules`。
-- 安装后会在该 profile 的**所有会话**里注入一段画布格式说明（这是 AI 能自主表达的前提）；不需要时禁用插件即可。
-- 如果页面没变化，先强制刷新（Ctrl+F5）；插件安装/替换后偶尔需要重启一次 DSH。
-
-## 快速上手
-
-第一次用，跟着这五步：
-
-1. **安装并刷新**：按上面的方式安装插件，按提示刷新页面（不生效就 Ctrl+F5）。
-2. **打开画布**：打开右侧栏 → 起始页 → 点「**AI Dream**」卡片。画布会先显示一个中性待机光。
-3. **正常聊天**：不用下指令。聊到有情绪的地方，AI 会自己决定表达——例如聊到累、开心、害怕、被安慰。
-4. **看它演出**：对话里会出现一行「已更新到 Dream」的折叠提示，右侧的光会**滑向**新的情绪（不是跳变），停下几秒后会慢慢暗下来。
-5. **主动触发（可选）**：直接说「表达一下你现在的状态」，或者把下面这段贴进对话：
-
-```canvas
-{"kind":"mood","schema":2,"name":"好奇","intensity":0.7,"palette":{"core":"#ffe9a8","tone":"#ff9f43"},"form":"spiral","transition":{"style":"soft","speed":"medium"}}
-```
-
-几个要知道的点：
-
-- **不是每轮都画**：这是设计——只在真的"有感受"时表达；没有新表达时光会自然衰减回基线。
-- **AI 可以定义新情绪**：它随时能发一个 `define` 块，给会话签名加新情绪（对话里显示为「已定义 N 个情绪」）。
-- **签名自动生成**：每个会话第一条消息之后，Host 会根据当前对话历史给这个 AI 生成一套自己的情绪词汇（6–10 个），之后按名字引用，不需要每次都给色板。
-- **画布不持久**：它只从当前会话已加载的对话里取最新 `canvas` 块，换会话/刷新会重新开始。
-- **可以校准它的表达**：画布底部有「不像 / 再强一点 / 再淡一点」三个轻量按钮，调节会立即生效并记在本地。
-- **回看情绪**：把对话往上滚，画布会跟随那一轮的情绪；面板底部出现「回看 · 第 N 轮 · 回到最新」，点击即可回到底部恢复实时。
-- **迷你情绪时间轴**：底部一排颜色点代表最近几轮的情绪，点击任意一个跳回那一轮。
-- **首次使用引导**：第一次打开画布会有一条简短说明（颜色点/校准按钮是什么），点「知道了」或 5 秒后消失，之后不再出现。
-- **画布校准**：底部三枚按钮只调光（不像 / 再强一点 / 再淡一点），每次点击会短暂提示效果，到上限会提示「已到上限」，校准只影响画面、不改 AI 的回复。
-- **同步给 AI**：校准行旁的「同步给 AI」会给出可复制的模型侧校准 JSON（含路径与注意事项）。把它粘到 `calibration.json` 并重载插件后，AI 会按这个偏好表达——这一步会影响 AI 的回复，而不只是画面。
-- **还没有表达时**：画布是一颗更小更慢的"睡着"的光，下面写着「还没有感受可以成形状 / 发送消息后画布会亮起」；校准与圆点会等到 AI 第一次表达后才出现。
-- **情绪词表**：画布右上角的「情绪词表 · N」胶囊可以展开，看到这个 AI 自己定义的情绪（圆点+名字）；按 Esc、点 ✕ 或点旁边空白即可关闭。
-- **流式表达**：AI 还在写画布代码时，光就已经开始朝新情绪漂移，不用等整块写完；生成期间底部会显示「画布生成中…（预览）」，完整到达后消失。
-- **键盘操作**：Tab 进入底部圆点组后，用 ←/→（Home/End 跳首尾）在最近几轮间移动焦点，Enter/空格回看那一轮；回看时按 Esc 直接回到最新。
-- **天气形态**：除了云/环/带/旋，AI 还可以用「雨」（斜向细光丝）和「雾」（宽而上下渐隐的雾带）来表达低落的细密感或说不清的弥漫感（协议 v2.1 追加，向后兼容）。
-- **自定义形状与动态（协议 v3）**：AI 可以自己组合多层光、遮罩、混合、层间关系（跟随/汇聚/背离/残影）、关键帧与种子随机变化——不只是选颜色和形态。我们不认识的词不会被拒绝：渲染器会沿 fallback 优雅降级，程序不会崩、画面不会空白。v2 表达继续有效。
-- **想让它停下来**：在插件页禁用 `dsh-ai-dream` 即可，注入的提示词也会一起移除。
-
-## 界面预览
-
-真实运行截图（右侧为 Dream 画布，来自自动化 GUI 自测；界面会随会话情绪变化）：
-
-<p>
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-live.png" alt="实时表达" width="48%">
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-empty.png" alt="还没有表达时" width="48%">
-</p>
-<p>
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-rain.png" alt="天气形态：雨" width="48%">
-  <img src="https://raw.githubusercontent.com/HanmoZhang0909/ai-dream/main/docs/screenshot-replay.png" alt="回看某一轮" width="48%">
-</p>
-
-## 常见问题
-
-| 现象 | 处理 |
-|---|---|
-| 起始页没有「AI Dream」卡片 | 确认 profile 是 `web`、插件已启用；强制刷新（Ctrl+F5）；仍不行重启一次 DSH |
-| 画布 tab 显示「这类内容还没有可用的查看方式」 | 那是旧的 tab 实例：关掉该 tab，再从起始页卡片重新打开 |
-| 对话里的 canvas 块没折叠成提示 | 确认块以**行首的三个反引号 + canvas** 开头并完整闭合；插件未加载时先刷新页面 |
-| 改了 `client.js` 页面没变化 | 客户端 bundle 有缓存：刷新；必要时禁用再启用插件，或重启 DSH |
-| 画布没有动画 | 系统开启了「减少动态效果」（prefers-reduced-motion）时会停用动画，属预期行为 |
-| 不想让所有会话都带提示词 | 插件页禁用插件；提示词随插件一起移除 |
-
-## 使用
-
-正常聊天即可。AI 有情绪时会自己输出一个 `canvas` 块，对话里它会折叠成一行可点击提示，右侧氛围光同步演出。
-
-### 情绪模式（主，协议 v2）
-
-AI 可以选内置情绪，也可以**定义自己的情绪**（名字 + 调色板 + 运动 + 形态）：
-
-```canvas
-{"kind":"mood","schema":2,"name":"被看穿时的不安","intensity":0.7,"palette":{"base":"#0b0a12","core":"#e8d9ff","tone":"#9a7aa6","spectrum":["#c9a3e0","#6a4b8f"]},"motion":{"speed":0.6,"amplitude":0.5,"rhythm":"uneven"},"form":"streak","transition":{"style":"burst","speed":"fast"}}
-```
-
-省略 `palette` 就复用内置词表：
-
-```canvas
-{"kind":"mood","name":"温暖","intensity":0.65}
-```
-
-| 字段 | 含义 |
-|---|---|
-| `name` | 情绪名（自由文本，用于历史/调试，不上屏） |
-| `mood` | 可选，内置情绪 key，作为色板 fallback |
-| `palette.base/core/tone/spectrum` | AI 自定义色板（hex；缺省字段回退到内置） |
-| `motion.speed/amplitude/rhythm` | 运动快慢 / 呼吸幅度 / 节奏 |
-| `form` | 形态：`cloud` / `ring` / `streak` / `spiral` |
-| `intensity` | 情绪强度 0.2–1.0 |
-| `transition.style/speed` | 转场方式：`soft`/`ripple`/`burst`/`dissolve`/`snap`，时长 `slow`/`medium`/`fast` |
-
-内置情绪（fallback）：`calm` 平静、`curious` 好奇、`uneasy` 不安、`warm` 温暖、`tired` 疲惫、`excited` 兴奋、`focused` 专注、`amused` 轻快、`neutral` 中性待机。
-
-> 完整协议与校验规则见 [docs/expression-protocol.md](docs/expression-protocol.md)。
-
-### 思维模式（次）
-
-```canvas
-{"kind":"diagram","nodes":[{"id":"a","label":"短标签"}],"edges":[{"from":"a","to":"b"}]}
-```
-
-```canvas
-{"kind":"cards","cards":[{"title":"短标题","body":"一两句话"}]}
-```
-
-## 架构
-
-```
-Plugin bundle
-├── index.js          Host 半边：向系统提示注入画布约定（何时表达 + JSON schema）
-├── client.js         Client 半边：单文件 lazy-CJS
-│   ├── 右栏 tab        sidebarRightTabs.register + sidebar.right.pane.tab
-│   ├── fence 折叠层    conversation.chat.markdown.fence（key = canvas）
-│   └── rAF 引擎        目标参数 → 逐帧指数插值 → CSS 自定义属性 → 氛围光
-├── cordis.patch.yml  bundle patch
-├── locale/*.json     插件行标题/描述
-└── docs/             产品需求、技术框架、表达协议
-```
-
-> 规划与取舍见：[docs/product.md](docs/product.md)、[docs/architecture.md](docs/architecture.md)、[docs/expression-protocol.md](docs/expression-protocol.md)。
-
-数据流：
-
-```
-对话消息里的 canvas 块
-  → useChat 选择器取最新一块 → JSON 校验/归一化
-  → 目标参数（颜色 / 尺寸 / 透明度 / 模糊 / 形态）
-  → rAF 每帧指数插值（τ 由 transition 决定）
-  → 写入 CSS 自定义属性 → 氛围光连续演化
-```
-
-技术要点：
-
-- **零依赖**：`react` 从宿主模块表 `require('react')` 取得，不打包任何第三方库；
-- **主题安全**：UI 元素只用宿主 `--dsw-alias-*` token；氛围光本身属于 artwork，使用自有色板；
-- **可访问性**：尊重 `prefers-reduced-motion`，开启后停止动画、直接到目标状态；
-- **形态切换**：`pattern` 变化用双层交叉淡化，形状不插值但过渡连续。
-
-## 开发
+**本地目录**适合开发和试用最新改动。
 
 ```bash
-# 语法检查（无需安装依赖）
-node --check client.js
-node --input-type=module -e "await import('./index.js')"
-
-# fence 提取器回归测试（防止行内 ```canvas 被误识别）
-node scripts/check-fence-regex.mjs
-
-# 本地安装后：改 client.js → 刷新页面（或等 HMR 轮询重建）
+git clone https://github.com/HanmoZhang0909/ai-dream.git
+cd ai-dream
+node -p "process.cwd()"
 ```
 
-> 文档索引与维护规则见 [docs/README.md](docs/README.md)；产品需求、技术框架、表达协议分别在 `docs/product.md`、`docs/architecture.md`、`docs/expression-protocol.md`，自主迭代记录见 `docs/iterations.md`。
+把最后一行输出的绝对路径交给 **插件 → Add plugin**。目录根部应有 `package.json` 和 `cordis.patch.yml`。如果已经克隆了仓库，直接使用现有目录。
 
-仓库结构：
+**npm 发布版**可在 Add plugin 中输入 `dsh-ai-dream`。如果已启用 **Discover**，也可以在 **Add index source** 中添加 `https://hanmozhang0909.github.io/ai-dream/index.json`。该索引固定到发布时的 Git 提交。
 
-```
-.
-├── index.js              Host 半边（系统提示）
-├── client.js             Client 半边（氛围光全部渲染逻辑）
-├── cordis.patch.yml
-├── package.json
-├── locale/{en,zh}.json
-├── docs/
-│   ├── DETAIL.md         插件管理器详情页
-│   ├── demo.html         独立复刻页（浏览器直接打开即可交互预览）
-│   └── demo.gif          README 演示动图（由 demo.html 渲染）
-├── scripts/
-│   └── check-fence-regex.mjs   fence 提取器回归测试
-├── renderer/
-│   └── core.mjs         与宿主无关的渲染核心（协议规范化/插值参数，MCP 渲染器共用）
-├── resources/
-│   └── ai-dream.html    MCP App 渲染器骨架（`?t=` 定格 / `#probe` 自检）
-├── mcp/
-│   ├── app-manifest.json 可移植工具契约（`express_emotion`）
-│   └── server.mjs        stdio JSON-RPC MCP server
-└── icon.svg
-```
+</details>
 
-## 分发与生态
+### 在侧栏里看什么
 
-- DSH 的第三方插件通过 **Discover（插件市场）** 被发现：启用实验性插件市场 bundle 后，添加一个**索引 URL**（format 1 JSON）即可浏览与安装；
-- 本仓库自带一个可直接添加的市场索引：`https://hanmozhang0909.github.io/ai-dream/index.json`（Discover → Add index source；已用官方校验器验证，安装规格为 commit 固定的 git 源）；
-- 官方插件市场正在建设中（2026-11 官方披露），目前生态主要靠各索引与 npm/Git 安装；
-- 本仓库建议在 GitHub 上打 `dsh-plugin`、`deepseek-harness` topics，方便按主题检索；
-- 后续计划：npm 包 `dsh-ai-dream` 已完成发布准备（npm 名称可用），发布后可直接 `npm i dsh-ai-dream`；在此之前仍推荐 git / 市场索引安装。
-- npm 自动发布：打 `vX.Y.Z` tag 会触发 `.github/workflows/publish.yml`（校验 tag 与 package.json 版本一致 → 跑全部检查 → 发布）。仓库只需配置一次 `NPM_TOKEN` secret（granular token，勾选 bypass 2FA）；想彻底免 token 可在 npm 上配置 Trusted Publisher（GitHub Actions）。
+| 位置 | 可以看到什么 |
+| --- | --- |
+| 画布中央 | 首次表达前有一团微光。模型可以画云、环、光带、旋涡、雨或雾，也可以组合多层画面。基础光晕会随时间淡去。 |
+| 右上角「情绪词表」 | 查看这个模型的签名、笔触和周期。点开后可以读到长期词的释义和版次，以及只属于本次对话的词。 |
+| 底部圆点 | 回看最近 8 次可见表达。向上滚动对话也可以回看已加载的轮次。点击「回到最新」恢复实时画面。 |
+| 聊天中的提示 | 生成时可能先看到预览。完整的表达会折叠成一条提示。模型解释结构时还可以给出流程图或卡片。 |
+
+**画布只读。** 你可以打开、查看和回放。粘贴参数不会设置画面，查看词表或回看历史也不会向模型发送反馈。画面展示模型选择的表达，不能用来测量模型的内部状态。
+
+键盘可以用 `Tab` 进入圆点组，`←` / `→` 移动，`Home` / `End` 跳到两端，`Enter` 或空格回看。按 `Esc` 关闭词表，或在画布上退出回看。
+
+[等待首次表达](docs/screenshot-empty.png) · [实时画布](docs/screenshot-live.png) · [雨](docs/screenshot-rain.png) · [历史回看](docs/screenshot-replay.png)
+
+## 一个词的四个版本
+
+修鞋铺快打烊了。看到有人抱着掉了鞋底的靴子跑来，师傅又把卷帘门抬高了一点。Flash 把这份感受叫作**「留半扇」**，画了一层雾、一束光和一个环。它决定记住这个词。
+
+后来在几段独立对话中，我们没有告诉它该用哪个词，也没有指定光带的位置。它自己修改了「留半扇」。
+
+![从左到右是「留半扇」初版、第 3 版和第 4 版的 DSH 画面。光带从下方移向右侧，随后靠近圆环。](docs/word-evolution.png)
+
+| 当时的故事 | 模型给这个词的含义 | 画面发生的变化 |
+| --- | --- | --- |
+| [初版 · 修鞋铺](docs/screenshot-word-first.png) | 把最后一点余地悄悄往你这边推 | 雾、暖色光带和环组成了这个词。 |
+| [第 2 版 · 读书会](docs/screenshot-word-second.png) | 留一点余地，也可以是不必开口的理由 | 有人可以跳过朗读。模型只改了释义。 |
+| [第 3 版 · 走廊尽头](docs/screenshot-word-third.png) | 余地也含退开的那几步：不守在门口，仍是在场 | 朋友想独处，探望的人退到远处。光带向右移了画布宽度的 20%。 |
+| [第 4 版 · 别走远](docs/screenshot-word-fourth.png) | 余地不是走远：退开几步，仍在她够得着的地方 | 光带收回一半，稍稍亮了一点。雾和环保持原样。 |
+
+在后来的毕业典礼故事里，学生不想上台，班主任搬了椅子坐在转角。Flash 又用上了第 4 版。等学生发现老师在织围巾，忍不住笑了，它把上方的光环往右下挪了一点。这一次它让变化留在当下，词表里仍然是第 4 版。
+
+Pro 听到修鞋铺的故事时，自己造了另一个词[「未合」](docs/screenshot-word-pro.png)。这些是本次测试中的选择。换一个模型、一次安装或一段对话，结果都可能不同。[查看多轮对话与跨会话实测](docs/iterations.md)
+
+## 记忆与隐私
+
+**新对话可以沿用画风，情绪从头开始。** 模型能在同一段对话中保留上一幅的颜色和节奏，沿用图层，找回之前的画面，也能直接换一种画法。切换模型时，插件会分别计算各自的视觉记忆。
+
+| 模型能用到的内容 | 范围 | 如何变化 |
+| --- | --- | --- |
+| 视觉签名 | 默认跨会话 | 模型给自己的风格取名，选择笔触、方向、疏密、周期和基础词表。 |
+| 近期画面 | 当前会话、当前模型 | 摘要包含最近 3 次情绪表达。模型还可按名称找回最近 8 个不同名称的画面。 |
+| 会话词 | 当前会话、当前模型 | 模型可以把画法留在这个故事里。即使画面离开近期列表，该词仍能复用。 |
+| 长期词 | 默认按服务商和模型标识共享，每组最多 24 个 | 模型主动收录、修订或在收录另一词时指定替换。满额时不会自动淘汰。旧会话词也不会批量转存。 |
+
+例如，夜航对话里有 9 个会话词。第 15 轮，Flash 只选择了「掠光」长期保存。重启 DSH 以后，另一段对话提到车灯在钢琴白键上停了半秒。它只写了词名和新的强度，就重新画出了六层光。
+
+[收录前的 9 个会话词](docs/screenshot-word-ferry14.png) → [第 15 轮的选择](docs/screenshot-word-ferry15.png) → [新对话里的「掠光」](docs/screenshot-word-piano.png)
+
+### 哪些数据会被保存和发送
+
+- **本机存储。** DSH 默认把签名和长期词分别存入 `~/.dsh/storages/dsh-ai-dream/signatures/` 和 `vocabulary/`。同一 DSH 数据目录中，使用相同服务商与模型标识的角色会共享它们。切换推理强度也不会创建新身份。
+- **模型请求。** 启用插件会给该配置下的各会话添加表达说明。缺少签名时，宿主会额外请求当前模型设计签名，输入包括模型标识、语言偏好和升级时可选的旧词表摘要。该请求不附带聊天原文，失败后可重试。
+- **跨会话内容。** 常规回复可以收到长期词的名称、释义和画法摘要。收录本身无需额外模型调用。插件不会借此把旧聊天原文、上一段的情绪强度或回看记录送进新会话。词名和释义由模型撰写，应当视为可能跨对话共享的内容。
+- **历史与关闭。** 会话记录保留当时的词表变化。修订、替换或关闭复用都不会抹掉历史版本。把 `reuseSignature` 设为 `false` 可以停止跨会话文件读写。要移除表达说明，可在插件页禁用插件。
+
+## 六幅动态样例
+
+[![从左到右依次为潮汐眼、余烬、蝶梦、雨幕、共振和日落以后。](docs/gallery.png)](https://hanmozhang0909.github.io/ai-dream/gallery.html)
+
+[在浏览器中观看动画](https://hanmozhang0909.github.io/ai-dream/gallery.html) · [离线预览文件](docs/gallery.html) · [六组原始参数](examples/gallery.json)
+
+这六幅画用项目的独立渲染器生成。每种构图都随机化了部分配色、位置和运动参数，再固定下来供对照。它们展示渲染器能画出什么，与上面的 DSH 对话实录分开。下载 `docs/gallery.html` 后可直接打开，无需账号，也不会读写模型词库。
 
 ## 配置
 
-在 profile 的 `cordis.patch.yml`（如 `~/.dsh/profiles/web/cordis.patch.yml`）里给插件行加配置：
+大多数情况下可以直接使用默认值。要改部署选项，在 Web 配置的 `cordis.patch.yml`（通常为 `~/.dsh/profiles/web/cordis.patch.yml`）找到已有的 `dsh-ai-dream` 条目，给它添加或合并 `config`，避免重复注册插件。
 
 ```yaml
 - id: ai-canvas
   name: dsh-ai-dream
   config:
-    signatureEmotions: 8
-    holdSeconds: 6
-    decaySeconds: 3
-    defaultIntensity: 0.6
-    allowInlinePalette: true
-    signatureEnabled: true
+    reuseSignature: false
 ```
 
-| 字段 | 默认 | 范围 | 含义 |
-|---|---|---|---|
-| `signatureEnabled` | true | 布尔 | 是否在会话开始时自动生成情绪签名 |
-| `reuseSignature` | true | 布尔 | 新会话优先复用上次持久化的签名（省一次模型调用） |
-| `replayEnabled` | true | 布尔 | 是否启用滚动回看（关闭后画布只跟随最新表达） |
-| `calibrationEnabled` | true | 布尔 | 是否显示画布底部的校准按钮 |
-| `signatureEmotions` | 8 | 4–12 | 签名里的情绪数量 |
-| `holdSeconds` | 6 | 1–60 | 无新表达后保持当前状态的时间 |
-| `decaySeconds` | 3 | 0.5–30 | 回落到基线的时长 |
-| `defaultIntensity` | 0.6 | 0.2–1 | 未指定强度时的默认值 |
-| `allowInlinePalette` | true | 布尔 | 是否允许 AI 在表达里直接写色板 |
+这个例子只关闭签名和长期词的跨会话读写。让 DSH 重新加载配置后，在对应会话里发送下一条消息，客户端就会收到配置。
 
-配置在**该会话的下一条消息**时生效（Host 写入配置记录，前端再夹紧）。
+<details>
+<summary>全部 8 项设置及默认值</summary>
 
-### 模型侧校准（可选）
+| 选项 | 默认值 | 用途 |
+| --- | --- | --- |
+| `signatureEnabled` | `true` | 准备和使用模型签名。关闭后也不再读写长期词文件。 |
+| `reuseSignature` | `true` | 跨会话复用签名和长期词。关闭后仍可在会话内建立签名。 |
+| `signatureEmotions` | `8` | 初始化签名时请模型设计的词数，范围 4–12。 |
+| `replayEnabled` | `true` | 显示时间轴并支持滚动回看。关闭时只跟随最新表达。 |
+| `holdSeconds` | `6` | 基础光晕保持当前状态的时长，范围 1–60 秒。 |
+| `decaySeconds` | `3` | 基础光晕回落的时长，范围 0.5–30 秒。 |
+| `defaultIntensity` | `0.6` | 未提供有效强度时的默认值，范围 0.2–1。 |
+| `allowInlinePalette` | `true` | 允许模型在画面中直接给出色板。 |
 
-除了画布底部的三个按钮，还可以写一个本地校准文件，让 Host 把它注入系统提示词（影响模型自己的表达，而不只是画面）：
+</details>
 
-`~/.dsh/storages/dsh-ai-dream/calibration.json`
+## 常见问题
 
-```json
-{ "tone": "更克制，避免夸张", "note": "别用太重的颜色", "intensity": 0.5 }
+| 现象 | 建议 |
+| --- | --- |
+| 没有 AI Dream 卡片 | 确认正在使用 `web` 配置且插件已启用。强制刷新页面，必要时重启 DSH。旧标签页无法显示时，关闭后从侧栏重新打开。 |
+| 有回复，画面没变 | 模型可以只回复文字。检查是否正在回看历史。只有助手给出的有效 `canvas` 代码块才会更新画面，同轮照抄用户粘贴的参数只会显示为代码。 |
+| 看不到长期词 | 确认安装了 `main`，签名和复用均开启，并核对服务商和模型标识。只有正常完成的主会话回复才有资格收录。 |
+| 画面不动或历史不全 | 系统的「减少动态效果」会停用动画。回看只覆盖 DSH 已加载的回复，较早的内容需先滚动加载。 |
+| 安装后看不到新功能 | 检查是否仍加载了发布版。替换客户端后可重新启用插件并刷新，宿主代码更新后重启 DSH。 |
+
+## 开发与验证
+
+`index.js` 把表达约定和当前模型的视觉摘要交给 DSH。模型在文字回复末尾可以附上一段 `canvas`。`client.js` 按作者和轮次解析它，`renderer/core.mjs` 提供色彩、图层和运动逻辑。`host/` 管理模型身份、签名和长期词的版本。
+
+下面是模型在排练厅故事中实际给出的表达。已有「掠光」这个词时，客户端就能恢复原先的六层构图。
+
+```canvas
+{"kind":"mood","schema":2,"name":"掠光","intensity":0.62}
 ```
 
-- `tone` ≤ 200 字、`note` ≤ 120 字，控制字符会被清理；`intensity` 夹紧 0.2–1；
-- 修改后在插件页禁用再启用一次（Host 在加载时读取），新会话/新请求的提示词里就会出现「## Calibration」段。
+要看一幅画是怎样从零画出来的，可以从[完整分层示例](examples/v3/lyrical.json)开始。`remember: true` 只在当前对话收录，`remember: "voice"` 申请长期保留，`layerEdits` 可局部修改已有画面。[表达协议](docs/expression-protocol.md)说明完整字段与校验规则。
 
-## 已知限制
+```bash
+npm run check
+node scripts/check-vocabulary-scale.mjs
+node scripts/check-mcp-renderer.mjs
+```
 
-- 画布状态来自当前已加载的对话节点，**不跨会话、不持久化**（情绪签名与记忆属于 v1.0）；
-- 内置情绪只是 fallback 词表；AI 自定义色板受 hex 校验与数值夹紧保护，非法输入逐字段回退；
-- 只渲染 `canvas` 语言的 fence；
-- 画布数据解析失败时保留上一版成功结果，原文保留在对话中；
-- 插件安装/替换 UI 代码后，偶尔需要重启 DSH 才能载入新 bundle；
-- 面向 DSH 0.2.x **预览版**开发：宿主插件 API 仍在快速迭代，升级 DSH 后如出现加载异常，请先回到已验证版本或等待适配；升级前建议备份 `~/.dsh/storages/dsh-ai-dream`；
-- 隐私：插件只读取对话消息中的 `canvas` 块与本机插件存储目录（签名/校准/配置），不发起任何外部网络请求；MCP 渲染器是可选的可移植原型，运行在宿主沙箱 iframe 中。
+第一条运行常规回归，第二条用临时词库模拟 120 次加载和 40 次修订，第三条使用本机 Chrome 检查独立渲染器。修改 `renderer/core.mjs`、`resources/ai-dream.html` 或 `examples/gallery.json` 后，先运行 `node scripts/sync-voice.mjs --write` 同步客户端和离线画廊，再跑检查。
 
-## License
+| 想了解的内容 | 入口 |
+| --- | --- |
+| 产品目标、实现和测试过程 | [产品说明](docs/product.md) · [架构](docs/architecture.md) · [实测记录](docs/iterations.md) |
+| 分层、关键帧、图解和卡片 | [v3 说明](docs/protocol-v3.md) · [JSON Schema](docs/protocol-v3.schema.json) · [表达示例](examples/moods.md) |
+| 移植到其他宿主 | [MCP 原型](docs/mcp-app.md)仅渲染单幅作品，不接入 DSH 的签名与会话记忆。 |
+| 参与项目 | [贡献指南](CONTRIBUTING.md) · [文档索引](docs/README.md) · [更新记录](CHANGELOG.md) |
 
-[MIT](LICENSE)
+AI Dream · Artificial Intelligence Driven Real-time Emotional Ambient Medium · [MIT 许可证](LICENSE)

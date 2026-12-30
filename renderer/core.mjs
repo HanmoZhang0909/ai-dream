@@ -82,6 +82,301 @@ export function mixHex(a, b, amount) {
     + to(left[2] + (right[2] - left[2]) * amount)
 }
 
+// BEGIN shared voice
+/** Validate one signature entry (shared by `signature` and `define` blocks). */
+export function normalizeEmotionEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const name = cut(raw.name, 40)
+  if (!name) return null
+  const palette = raw.palette && typeof raw.palette === 'object' ? raw.palette : {}
+  const colors = {
+    base: hexColor(palette.base),
+    core: hexColor(palette.core),
+    tone: hexColor(palette.tone),
+    spectrum: Array.isArray(palette.spectrum)
+      ? palette.spectrum.map(hexColor).filter(Boolean).slice(0, 4)
+      : [],
+  }
+  if (!colors.base && !colors.core && !colors.tone && !colors.spectrum.length) return null
+  const motion = raw.motion && typeof raw.motion === 'object' ? raw.motion : {}
+  return {
+    name,
+    palette: colors,
+    motion: {
+      speed: clamp(motion.speed, 0.2, 2, 1),
+      amplitude: clamp(motion.amplitude, 0.1, 1, 0.5),
+      rhythm: pick(motion.rhythm, ['steady', 'breathing', 'uneven'], 'breathing'),
+    },
+    form: pick(raw.form, ['cloud', 'ring', 'streak', 'spiral', 'rain', 'fog'], 'cloud'),
+  }
+}
+
+/** Per-field overrides keep a named colour family intact in a short reply. */
+export function signedFields(raw, entry, allowInlinePalette) {
+  if (!entry) return allowInlinePalette ? raw : { ...raw, palette: null }
+  const palette = { ...entry.palette }
+  if (allowInlinePalette && raw.palette) {
+    for (const key of ['base', 'core', 'tone']) {
+      if (hexColor(raw.palette[key])) palette[key] = raw.palette[key]
+    }
+    if (Array.isArray(raw.palette.spectrum) && raw.palette.spectrum.some(hexColor)) palette.spectrum = raw.palette.spectrum
+  }
+  const motion = { ...entry.motion }
+  if (raw.motion) {
+    for (const key of ['speed', 'amplitude']) {
+      if (Number.isFinite(raw.motion[key])) motion[key] = raw.motion[key]
+    }
+    if (['steady', 'breathing', 'uneven'].includes(raw.motion.rhythm)) motion.rhythm = raw.motion.rhythm
+  }
+  return { ...raw, palette, motion, form: raw.form || entry.form }
+}
+
+/** The long-lived part of a model's visual language. No conversation text. */
+export const VOICE_MOTIFS = ['ribbons', 'orbits', 'constellation', 'petals']
+
+export function normalizeStyle(input) {
+  if (!input || !VOICE_MOTIFS.includes(input.motif)) return null
+  const name = cut(input.name, 24).replace(/[\u0000-\u001f\u007f]/g, '').trim()
+  return {
+    name: name || input.motif,
+    motif: input.motif,
+    accent: hexColor(input.accent) || '#d6daff',
+    angle: clamp(input.angle, -180, 180, 0),
+    density: Math.round(clamp(input.density, 3, 12, 6)),
+    period: clamp(input.period, 5, 24, 12),
+    carry: clamp(input.carry, 0, 0.5, 0.2),
+  }
+}
+
+/** The original signature, adopted words and local sketches have independent
+ * budgets. A local definition shadows a word only within this conversation. */
+export const VOICE_WORD_LIMIT = 24
+
+// Numeric channels that the renderer actually samples from a learned layer.
+export const VOICE_MOTION_FIELDS = Object.freeze({
+  breath: ['rate', 'depth'], drift: ['x', 'y', 'speed'], rotate: ['speed'],
+  wobble: ['frequency', 'amplitude'], flicker: ['rate', 'depth'],
+  uneven: ['rate', 'clusters'], hold: ['holdSeconds'],
+})
+
+export function visibleVocabulary(terms) {
+  const base = []
+  const lasting = []
+  const local = []
+  for (const entry of terms.values()) {
+    if (entry.initial) base.push(entry)
+    else if (entry.edition) lasting.push(entry)
+    else local.push(entry)
+  }
+  return { base: base.slice(0, 12), lasting: lasting.slice(-VOICE_WORD_LIMIT), local: local.slice(-12) }
+}
+
+/** Changes are attached to a particular turn. Import before resolving a
+ * mood, acknowledge its adoption after painting it. Replaying a transcript
+ * never consults the current disk file. */
+export function wordTimeline(terms, changes = [], changed) {
+  let cursor = 0
+  return (turn, after = false) => {
+    while (cursor < changes.length) {
+      const event = changes[cursor]
+      if (event.turn > turn || (event.turn === turn && event.after && !after)) break
+      cursor++
+      for (const name of event.drop || []) {
+        if (terms.get(name)?.edition) terms.delete(name)
+      }
+      for (const word of event.put || []) {
+        const current = terms.get(word.name)
+        if (current?.initial || (current && !current.edition && !event.after)) continue
+        terms.delete(word.name)
+        terms.set(word.name, word)
+      }
+      changed?.(event.turn)
+    }
+  }
+}
+
+/** A bounded per-conversation set of the model's own finished, named scenes. */
+export function rememberMood(book, model, terms) {
+  if (!model.name || model.partial || model.kind !== 'mood') return
+  book.delete(model.name)
+  book.set(model.name, model)
+  if (book.size > 8) book.delete(book.keys().next().value)
+  // Only a deliberate choice by the assistant can turn a moment into a
+  // reusable word. Keep resolved values, never another link into history.
+  if (!model.remembered || !terms) return
+  const { base, core, tint, spectrum } = model.colors
+  terms.delete(model.name)
+  terms.set(model.name, {
+    name: model.name, form: model.nebula.pattern, motion: model.motion,
+    palette: { base, core, tone: tint, spectrum },
+    template: { orb: model.orb, trace: model.trace, v3: model.v3 },
+  })
+}
+
+// A remembered design may outlive the last eight moments. If a model
+// requests just that old name, it can still speak the word it coined.
+export function withLearnedName(raw, terms, book) {
+  const name = cut(raw?.recall, 40)
+  if (!name || cut(raw.name, 40) || book?.has(name) || !terms?.get(name)?.template) return raw
+  return { ...raw, name, remember: false }
+}
+
+function inheritOrb(model, raw, previous) {
+  if (!raw.orb) return previous
+  return {
+    size: Number.isFinite(raw.orb.size) ? model.orb.size : previous.size,
+    pulse: ['steady', 'breathe', 'flicker'].includes(raw.orb.pulse) ? model.orb.pulse : previous.pulse,
+    tone: ['warm', 'cool', 'neutral', 'bright'].includes(raw.orb.tone) ? model.orb.tone : previous.tone,
+  }
+}
+
+function recallMood(model, raw, reference, allowInlinePalette) {
+  const { base, core, tint, spectrum } = reference.colors
+  const source = signedFields(raw, {
+    palette: { base, core, tone: tint, spectrum }, motion: reference.motion,
+    form: reference.nebula.pattern,
+  }, allowInlinePalette)
+  const result = {
+    ...model,
+    name: model.name || reference.name,
+    colors: resolveColors(source, reference.mood),
+    motion: source.motion,
+    intensity: Number.isFinite(raw.intensity) ? model.intensity : reference.intensity,
+    orb: inheritOrb(model, raw, reference.orb),
+    nebula: raw.form || raw.nebula ? model.nebula : reference.nebula,
+    recalled: reference.name,
+  }
+  if (!model.v3 && reference.v3 && raw.keepLayers !== false) {
+    result.v3 = reference.v3
+    result.keptLayers = true
+  }
+  return result
+}
+
+// Small changes to an existing composition, in drawing order. A bad index
+// must not partly revise a word. Layer type, order, masks, curves, relations
+// and every unmentioned channel stay as the author last drew them.
+function editInheritedLayers(plan, edits) {
+  if (!plan?.layers || !Array.isArray(edits) || !edits.length || edits.length > V3_LIMITS.layers) return null
+  const layers = plan.layers.slice()
+  for (const edit of edits) {
+    const i = edit?.index
+    if (!Number.isInteger(i) || !layers[i]) return null
+    const layer = layers[i]
+    const patch = {}
+    for (const key of ['size', 'height', 'thickness', 'softness', 'opacity', 'angle', 'rotation', 'gloss', 'grain']) {
+      if (Number.isFinite(edit[key])) patch[key] = edit[key]
+    }
+    if (edit.direction === null || V3_KNOWN_DIRECTIONS.includes(edit.direction)) patch.direction = edit.direction
+    if (Array.isArray(edit.offset) && edit.offset.length === 2 && edit.offset.every(Number.isFinite)) patch.offset = edit.offset
+    if (typeof edit.paletteSlot === 'string' && /^(core|tone|spectrum[0-3])$/.test(edit.paletteSlot)) patch.paletteSlot = edit.paletteSlot
+    for (const [channel, keys] of Object.entries(VOICE_MOTION_FIELDS)) {
+      const value = edit.motion?.[channel]
+      if (value === undefined) continue
+      patch.motion ||= { ...layer.motion }
+      if (value === null) {
+        delete patch.motion[channel]
+        continue
+      }
+      const changes = keys.filter(key => Number.isFinite(value[key]))
+      if (!changes.length) return null
+      patch.motion[channel] = { ...patch.motion[channel] }
+      for (const field of changes) patch.motion[channel][field] = value[field]
+    }
+    if (!Object.keys(patch).length) return null
+    const next = normalizeLayerV3({ ...layer, ...patch }, i, null, {}, layers.length).layer
+    layers[i] = { ...layer }
+    for (const key of Object.keys(patch)) layers[i][key] = next[key]
+  }
+  return { ...plan, layers }
+}
+
+/**
+ * Resolve a new expression against the last committed mood of the same author.
+ * "carry" is the fraction of the *previous* colours and tempo to keep. A mood
+ * is a value, never a pointer to the whole preceding history.
+ */
+export function evolveMood(model, raw, previous, style, book, allowInlinePalette = true, terms) {
+  const reference = book?.get(cut(raw.recall, 40))
+  if (reference) model = recallMood(model, raw, reference, allowInlinePalette)
+  const template = !reference ? terms?.get(model.name)?.template : null
+  // Revisiting a word solely to refine its meaning must not accidentally
+  // bake the previous scene's colours into its next permanent edition.
+  const editing = raw.remember === 'voice' && template
+  const fallback = reference || editing ? 0 : style?.carry ?? 0
+  const carry = previous ? clamp(raw.carry, 0, 1, fallback) : 0
+  const trace = style ? clamp(raw.trace, 0, 1, reference?.trace ?? template?.trace ?? 0.65) : 0
+  const current = { ...model, carry, trace }
+  if ((raw.remember === true || raw.remember === 'voice') && cut(raw.name, 40)) current.remembered = true
+  if (template?.orb) current.orb = inheritOrb(model, raw, template.orb)
+  const inherit = !reference && raw.keepLayers === true && !model.v3 && previous?.v3
+  const holdSpeed = inherit && !Number.isFinite(raw.motion?.speed) && !terms?.get(model.name)?.motion
+  if (carry > 0) {
+    const blend = (a, b) => carry === 1 ? b : mixHex(a, b, carry)
+    const a = model.colors
+    const b = previous.colors
+    current.colors = {
+      base: blend(a.base, b.base),
+      tint: blend(a.tint, b.tint),
+      core: blend(a.core, b.core),
+      spectrum: a.spectrum.map((color, i) => blend(color, b.spectrum[i] || b.core)),
+    }
+    current.motion = { ...model.motion }
+    for (const key of ['speed', 'amplitude']) {
+      current.motion[key] += (previous.motion[key] - current.motion[key]) * carry
+    }
+  }
+  if (holdSpeed) current.motion = { ...current.motion, speed: previous.motion.speed }
+  if (style) current.voice = style
+  const source = current.v3 || inherit || (raw.keepLayers !== false && template?.v3)
+  let composition = source
+  if (raw.layerEdits !== undefined && !raw.layers?.length) {
+    const edited = editInheritedLayers(source, raw.layerEdits)
+    if (edited) composition = edited
+    else delete current.remembered
+  }
+  if (composition) {
+    const { base, core, tint, spectrum } = current.colors
+    current.v3 = {
+      ...composition,
+      palette: { base, core, tone: tint, spectrum },
+      intensity: current.intensity,
+      tempo: layerTempoV3(composition.layers, current.motion.speed),
+    }
+    if (inherit) current.keptLayers = true
+    if (source === template?.v3) current.fromTemplate = true
+  }
+  return current
+}
+
+/** Rates are in cycles per second. An explicit orb pulse takes precedence. */
+export function pulseTarget(motion, orb, intensity) {
+  const rhythm = orb.pulse === 'steady' ? 'steady'
+    : orb.pulse === 'flicker' ? 'flicker' : motion.rhythm || 'breathing'
+  const [rate, depth] = rhythm === 'steady' ? [0.095, 0.012]
+    : rhythm === 'uneven' ? [0.28, 0.075]
+      : rhythm === 'flicker' ? [1.4, 0.045] : [0.18, 0.055]
+  return {
+    rhythm,
+    pulseSpeed: Math.min(3, rate * motion.speed),
+    pulseAmp: depth * (0.5 + motion.amplitude) * (0.65 + intensity * 0.55),
+  }
+}
+
+/** Smooth periodic envelopes. The uneven beat has a second, weaker shoulder. */
+export function pulseWave(phase, rhythm) {
+  if (rhythm === 'uneven') return Math.sin(phase + 0.45 * Math.sin(phase * 0.5)) * 0.68
+    + Math.sin(phase * 2 - 0.8) * 0.22 + Math.sin(phase * 0.5) * 0.1
+  if (rhythm === 'breathing') return Math.sin(phase + 0.27 * Math.sin(phase - 0.9))
+  return Math.sin(phase)
+}
+
+/** At the default intensity the original layer opacities are unchanged. */
+export function layerOpacity(opacity, intensity) {
+  return clamp(opacity * (1 + (clamp(intensity, 0.2, 1, 0.6) - 0.6) * 0.85), 0, 1, 0)
+}
+// END shared voice
+
 /** Resolve the palette of one expression: AI colours first, built-in fallback otherwise. */
 export function resolveColors(raw, moodKey) {
   const base = BUILTIN_PALETTES[moodKey] || BUILTIN_PALETTES.neutral
@@ -115,7 +410,7 @@ export function resolveColors(raw, moodKey) {
 export function normalizeMood(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const name = cut(source.name, 40)
-  const moodKey = Object.prototype.hasOwnProperty.call(BUILTIN_PALETTES, source.mood)
+  const moodKey = typeof source.mood === 'string' && Object.prototype.hasOwnProperty.call(BUILTIN_PALETTES, source.mood)
     ? source.mood
     : Object.prototype.hasOwnProperty.call(BUILTIN_PALETTES, name) ? name : 'neutral'
   const transition = source.transition && typeof source.transition === 'object' ? source.transition : {}
@@ -151,49 +446,7 @@ export function normalizeMood(raw) {
   }
 }
 
-/** Calibration (client-side intensity bias) bounds and step sizes. */
-export const CALIBRATION = Object.freeze({
-  minBias: -0.4,
-  maxBias: 0.4,
-  stepLike: -0.15,
-  stepStronger: 0.08,
-  stepLighter: -0.08,
-  noteMs: 1600,
-})
-
-/** Next clamped bias value after one calibration click. */
-export function nextCalibrationBias(bias, delta) {
-  const current = typeof bias === 'number' && Number.isFinite(bias) ? bias : 0
-  const step = typeof delta === 'number' && Number.isFinite(delta) ? delta : 0
-  return Math.round(Math.min(CALIBRATION.maxBias, Math.max(CALIBRATION.minBias, current + step)) * 100) / 100
-}
-
-/** Short feedback label for one calibration click (pure, so it is unit-tested). */
-export function calibrationNoteFor(bias, delta) {
-  const next = nextCalibrationBias(bias, delta)
-  if (Math.abs(next) >= CALIBRATION.maxBias - 1e-9) return '已到上限 · 只影响画面'
-  if (delta > 0) return '更亮了 · 只影响画面'
-  return '更淡了 · 只影响画面'
-}
-
-/**
- * Copy-ready model-side calibration snippet derived from the canvas bias.
- * Pasting it into ~/.dsh/storages/dsh-ai-dream/calibration.json lets the AI
- * learn the same preference (v1.10 channel).
- */
-export function calibrationSnippet(bias) {
-  const value = typeof bias === 'number' && Number.isFinite(bias) ? bias : 0
-  const rounded = Math.round(Math.min(CALIBRATION.maxBias, Math.max(CALIBRATION.minBias, value)) * 100) / 100
-  const intensity = Math.round(Math.min(1, Math.max(0.2, 0.6 + rounded)) * 100) / 100
-  const tone = rounded === 0 ? null : rounded > 0 ? '画布偏好更亮/更强' : '画布偏好更淡/更弱'
-  return {
-    bias: rounded,
-    intensity,
-    tone,
-    json: tone ? JSON.stringify({ tone, intensity }) : null,
-  }
-}
-
+// BEGIN shared layers
 // ---------------------------------------------------------------- protocol v3
 // Open-vocabulary expressions: anything can be named, nothing may crash. The
 // planner clamps values, resolves unknown vocabulary through a fallback chain,
@@ -248,6 +501,10 @@ export function resolveCapabilities(declared) {
 
 function guessFamily(name) {
   const text = String(name || '').toLowerCase()
+  // Models sometimes reuse the names of the six basic forms inside layers.
+  if (text === 'streak') return 'band'
+  if (text === 'fog') return 'haze'
+  if (text === 'rain') return 'lines'
   for (const hint of V3_FAMILY_HINTS) {
     if (text.includes(hint)) return hint
   }
@@ -263,7 +520,7 @@ export function resolvePrimitive(layer, capabilities, macros, depth = 0) {
   if (known(raw)) {
     if (raw !== 'macro') return { primitive: raw, notes }
     const name = layer && typeof layer.name === 'string' ? layer.name : ''
-    const macro = macros && macros[name]
+    const macro = macros && Object.hasOwn(macros, name) ? macros[name] : null
     if (macro && depth < 2) {
       const inner = resolvePrimitive(macro, caps, macros, depth + 1)
       return { primitive: inner.primitive, notes: inner.notes.concat(inner.primitive !== 'macro' ? [] : [{ reason: 'macro-depth', name }]), macro: macro }
@@ -368,8 +625,9 @@ export function normalizeKeyframesV3(keyframes) {
 export function normalizeLayerV3(layer, index, capabilities, macros, layerTotal) {
   const caps = resolveCapabilities(capabilities)
   const notes = []
-  const source = layer && typeof layer === 'object' ? layer : {}
-  const resolved = resolvePrimitive(source, caps, macros)
+  const input = layer && typeof layer === 'object' ? layer : {}
+  const resolved = resolvePrimitive(input, caps, macros)
+  const source = resolved.macro ? { ...resolved.macro, ...input } : input
   notes.push.apply(notes, resolved.notes.map(note => Object.assign({ layer: index }, note)))
   const out = {
     primitive: resolved.primitive,
@@ -380,20 +638,28 @@ export function normalizeLayerV3(layer, index, capabilities, macros, layerTotal)
     thickness: clampRange(source.thickness, 0, 1, 0.08),
     softness: clampRange(source.softness, 0, 1, 0.5),
     opacity: clampRange(source.opacity, 0, 1, 0.7),
-    angle: clampRange(source.angle, -180, 180, 0),
+    angle: clampRange(source.angle, -180, 180, resolved.primitive === 'lines' ? 100 : 0),
+    rotation: clampRange(source.rotation, -180, 180, 0),
     offset: [0, 0],
+    relations: [],
     blend: typeof source.blend === 'string' ? source.blend : 'normal',
     grain: clampRange(source.grain, 0, 1, 0),
     gloss: clampRange(source.gloss, 0, 1, 0),
     direction: null,
     fromMacro: Boolean(resolved.macro),
   }
-  if (typeof source.direction === 'string' && source.direction.length > 0) {
-    if (V3_KNOWN_DIRECTIONS.indexOf(source.direction) >= 0) {
-      out.direction = source.direction
-    } else {
-      notes.push({ layer: index, reason: 'unknown-direction', name: source.direction.slice(0, 40) })
-    }
+  // DSH models also express the compact directional form { lean: -18 }.
+  // Prefer a separate explicit angle, ignore ambiguous combinations.
+  const request = source.direction
+  const nested = request && typeof request === 'object' && !Array.isArray(request) ? request : null
+  const candidates = nested ? V3_KNOWN_DIRECTIONS.filter(key => Number.isFinite(nested[key])) : []
+  const direction = typeof request === 'string' ? request
+    : typeof nested?.type === 'string' ? nested.type : candidates.length === 1 ? candidates[0] : null
+  if (V3_KNOWN_DIRECTIONS.includes(direction)) {
+    out.direction = direction
+    if (!Number.isFinite(source.angle)) out.angle = clampRange(nested?.angle ?? nested?.[direction], -180, 180, 0)
+  } else if (request) {
+    notes.push({ layer: index, reason: 'unknown-direction', name: direction?.slice(0, 40) || 'invalid' })
   }
   if (Array.isArray(source.offset) && source.offset.length === 2) {
     out.offset = [clampRange(source.offset[0], -1, 1, 0), clampRange(source.offset[1], -1, 1, 0)]
@@ -425,7 +691,6 @@ export function normalizeLayerV3(layer, index, capabilities, macros, layerTotal)
   out.keyframes = keyframes.keyframes
   notes.push.apply(notes, keyframes.notes.map(note => Object.assign({ layer: index }, note)))
   if (Array.isArray(source.relations)) {
-    out.relations = []
     for (const relation of source.relations.slice(0, 3)) {
       if (!relation || typeof relation !== 'object') continue
       if (V3_KNOWN_RELATIONS.indexOf(relation.type) < 0 || caps.relations.indexOf(relation.type) < 0) {
@@ -545,7 +810,7 @@ export function planExpressionV3(expression, capabilities) {
         if (!macro || typeof macro !== 'object') continue
         if (typeof name !== 'string' || name.length === 0 || name.length > 40) continue
         const normalized = normalizeLayerV3(macro, 0, caps, {}, 1)
-        planned.macros[name] = normalized.layer
+        Object.defineProperty(planned.macros, name, { value: normalized.layer, enumerable: true })
       }
     }
     if (Array.isArray(expression.keyframes) && caps.features.includes('keyframes')) {
@@ -592,6 +857,7 @@ export function planExpressionV3(expression, capabilities) {
       if (planned.layers.length === 0) {
         return Object.assign(degradeToL0(expression), { tierRequested, degradations })
       }
+      planned.tempo = layerTempoV3(planned.layers, expression.motion?.speed)
       planned.tier = planTierFromData(expression, planned, macroUsed)
     } else if (tierRequested === 'L3') {
       planned.tier = 'L3'
@@ -602,6 +868,45 @@ export function planExpressionV3(expression, capabilities) {
       tierRequested: 'L0',
       degradations: [{ reason: 'planner-exception', message: String(error && error.message || error) }],
     })
+  }
+}
+
+/** Scale a whole composition together, including its delayed relations.
+ * Cap the fastest oscillator after applying the multiplier. The phase of
+ * uneven has a variable derivative, so include its maximum extra speed. */
+export function layerTempoV3(layers, speed) {
+  let fastest = 0
+  for (const layer of layers) {
+    const m = layer.motion || {}
+    if (m.flicker) fastest = Math.max(fastest, clampRange(m.flicker.rate, 0.5, V3_LIMITS.flickerHz, 1.6))
+    if (m.breath) fastest = Math.max(fastest, clampRange(m.breath.rate, 0.05, 2, 0.3))
+    if (m.wobble) fastest = Math.max(fastest, clampRange(m.wobble.frequency, 0.1, 2, 0.4))
+    if (m.uneven) fastest = Math.max(fastest,
+      clampRange(m.uneven.rate, 0.1, 4, 0.8) + 0.23 * clampRange(m.uneven.clusters, 2, 5, 3))
+  }
+  const tempo = clampRange(speed, 0.2, 2, 1)
+  return fastest ? Math.min(tempo, V3_LIMITS.flickerHz / fastest) : tempo
+}
+
+// Wall time is in milliseconds. Integrate a linear speed change exactly
+// so the phase is independent of frame rate, even on a second retiming.
+function sceneRate(clock, now) {
+  const p = clock.ramp ? Math.min(1, Math.max(0, now - clock.at) / clock.ramp) : 1
+  return clock.from + (clock.to - clock.from) * p
+}
+
+export function sceneSeconds(clock, now) {
+  const dt = Math.max(0, now - clock.at)
+  const ramp = Math.min(dt, clock.ramp)
+  return clock.elapsed + (ramp * (clock.from + sceneRate(clock, now)) * 0.5 + (dt - ramp) * clock.to) / 1000
+}
+
+export function sceneClock(tempo, now, prior = null, ramp = 900) {
+  const to = clampRange(tempo, 0.2, 2, 1)
+  if (prior && prior.to === to && ramp > 0) return prior
+  return {
+    at: now, elapsed: prior ? sceneSeconds(prior, now) : 0,
+    from: prior ? sceneRate(prior, now) : to, to, ramp: prior ? Math.max(0, ramp) : 0,
   }
 }
 
@@ -762,7 +1067,7 @@ export function sampleMotionV3(motion, tSeconds, options = {}) {
     dx: Math.max(-80, Math.min(80, dx)),
     dy: Math.max(-80, Math.min(80, dy)),
     scale: Math.max(0.2, Math.min(3, scale)),
-    rotate: Math.max(-720, Math.min(720, rotate)),
+    rotate: rotate % 720,
     opacity: Math.max(0, Math.min(1, opacity)),
   }
 }
@@ -811,9 +1116,113 @@ export function applyRelationsV3(layers, tSeconds, options = {}) {
   return result
 }
 
-/** Copy for the empty/waiting state (no expression yet). */export const EMPTY_STATE = Object.freeze({
-  title: '还没有感受可以成形状',
-  hint: '发送消息后画布会亮起',
+/** Resolve the model's colour slot before choosing the paint for a primitive. */
+export function layerBackgroundV3(layer, palette, seed = 0, index = 0) {
+  const slot = layer.paletteSlot
+  const spectrum = palette.spectrum || []
+  const tone = palette.tone || palette.core
+  const core = slot === 'tone' || (!slot && layer.primitive === 'haze') ? tone
+    : /^spectrum[0-3]$/.test(slot) ? spectrum[Number(slot.at(-1))] || tone : palette.core
+  const angle = Math.round(layer.angle)
+  const size = layer.size
+  const thickness = layer.thickness
+  if (layer.primitive === 'ring') {
+    const radius = Math.round(11 + size * 68)
+    const half = Math.min(19, 1 + thickness * 61)
+    return 'radial-gradient(circle closest-side, transparent ' + Math.max(0, radius - half).toFixed(2)
+      + '%, ' + core + ' ' + radius + '%, transparent ' + (radius + half).toFixed(2) + '%)'
+  }
+  if (layer.primitive === 'band') {
+    const half = Math.min(48, 2 + 18 * size + 35 * thickness)
+    return 'linear-gradient(' + angle + 'deg, transparent ' + (50 - half).toFixed(2)
+      + '%, ' + core + ' 50%, transparent ' + (50 + half).toFixed(2) + '%)'
+  }
+  if (layer.primitive === 'spiral') {
+    return 'conic-gradient(from ' + angle + 'deg, transparent 0%, ' + (spectrum[1] || tone)
+      + ' 18%, transparent 36%, ' + core + ' 62%, transparent 100%)'
+  }
+  if (layer.primitive === 'lines') {
+    const spacing = Math.round(10 + size * 18 + 12 / layer.count)
+    const half = Math.min(spacing * 0.42, 0.8 + thickness * 9)
+    const mid = spacing / 2
+    return 'repeating-linear-gradient(' + angle + 'deg, transparent 0 ' + (mid - half).toFixed(2)
+      + 'px, ' + core + ' ' + mid + 'px, transparent ' + (mid + half).toFixed(2) + 'px ' + spacing + 'px)'
+  }
+  if (layer.primitive === 'haze') {
+    return 'radial-gradient(ellipse ' + Math.round(18 + 32 * size) + '% ' + Math.round(22 + 28 * layer.height)
+      + '% at 50% 50%, ' + core + ' 0%, transparent 100%)'
+  }
+  if (layer.primitive === 'particles') {
+    // A single composited layer, generated once. No random work during animation.
+    const points = []
+    const random = i => hashUnit(seed, index * 200 + i + 7)
+    const count = 7 + 5 * layer.count
+    for (let i = 0; i < count; i++) {
+      const a = random(4 * i) * 2 * Math.PI
+      const radius = Math.sqrt(random(4 * i + 1)) * (24 + size * 22)
+      const x = (50 + radius * Math.cos(a)).toFixed(2)
+      const y = (50 + radius * Math.sin(a)).toFixed(2)
+      const r = 0.65 + (1 + size * 1.5) * random(4 * i + 2) ** 2
+      const color = !slot && random(4 * i + 3) < 0.25 ? tone : core
+      const at = 'radial-gradient(circle at ' + x + '% ' + y + '%, '
+      points.push(at + color + ' 0 ' + r.toFixed(2) + 'px, transparent ' + (r + 1.3).toFixed(2) + 'px)')
+      if (i % 4 === 0) {
+        points.push(at + 'color-mix(in srgb, ' + color + ' 32%, transparent) 0, transparent ' + (r * (4 + 4 * layer.gloss)).toFixed(2) + 'px)')
+      }
+    }
+    return points.join(', ')
+  }
+  const extent = Math.round(22 + size * 76)
+  return 'radial-gradient(circle closest-side, ' + core + ' 0%, ' + tone + ' '
+    + Math.round(extent * 0.45) + '%, transparent ' + extent + '%)'
+}
+
+/** Static layer properties shared by DSH and the portable renderer. */
+export function layerStyleV3(layer, palette, seed, index) {
+  const bias = directionTransformV3(layer)
+  const t = layer.transform || {}
+  const translate = t.translate || [0, 0]
+  const x = (layer.offset[0] + translate[0]) * 100
+  const y = (layer.offset[1] + translate[1]) * 100
+  const transform = 'translate(' + x.toFixed(2) + '%, ' + y.toFixed(2) + '%)'
+    + ' scale(' + (t.scale ?? 1) + ') rotate(' + (t.rotate ?? layer.rotation) + 'deg)'
+    + (t.skew ? ' skew(' + t.skew + 'deg)' : '')
+    + (layer.direction ? ' translate3d(' + bias.dx.toFixed(2) + '%, ' + bias.dy.toFixed(2) + '%, 0)'
+      + ' scale(' + bias.scale.toFixed(3) + ') rotate(' + bias.rotate.toFixed(2) + 'deg)' : '')
+  const particles = layer.primitive === 'particles'
+  const blur = particles ? layer.softness * 1.35
+    : layer.primitive === 'lines' ? 0.2 + layer.softness * 3.2
+      : 0.5 + layer.softness * 10
+  const paint = layerBackgroundV3(layer, palette, seed, index)
+  const gloss = layer.gloss > 0.05 && !particles
+    ? 'radial-gradient(ellipse 28% 24% at 34% 31%, rgba(255,255,255,' + (0.1 + layer.gloss * 0.32).toFixed(2) + ') 0%, transparent 100%), '
+    : ''
+  const style = {
+    position: 'absolute', inset: 0, transform, transformOrigin: '50% 50%',
+    background: gloss + paint, filter: 'blur(' + blur.toFixed(2) + 'px)',
+    mixBlendMode: layer.blend || 'normal', pointerEvents: 'none',
+  }
+  if (layer.mask) {
+    const stop = Math.round(60 * (1 - layer.mask.softness))
+    const start = layer.mask.type === 'linear' ? 'linear-gradient(' + Math.round(layer.mask.angle) + 'deg'
+      : 'radial-gradient(circle closest-side'
+    style.maskImage = start + ', black 0%, black ' + stop + '%, transparent 100%)'
+  } else if (['band', 'lines', 'spiral'].includes(layer.primitive)) {
+    // When a full-bleed gradient drifts, its unpainted edge would otherwise
+    // cross the frame as a moving rectangle. Keep the middle undimmed.
+    const stop = Math.round(78 - layer.softness * 40)
+    style.maskImage = 'radial-gradient(ellipse closest-side, black ' + stop + '%, transparent 100%)'
+  }
+  if (style.maskImage) style.WebkitMaskImage = style.maskImage
+  return style
+}
+
+// END shared layers
+
+/** Copy for the empty/waiting state (no expression yet). */
+export const EMPTY_STATE = Object.freeze({
+  title: '等待 AI 的第一次表达',
+  hint: 'AI 会随对话自行决定何时亮起画布',
   intensity: 0.2,
 })
 
@@ -823,6 +1232,7 @@ export function isEmptyState(hasExpression) {
 }
 
 /** Maximum chips shown by the signature viewer. */
+// BEGIN shared chips
 export const SIGNATURE_VIEW_LIMIT = 12
 
 /**
@@ -847,11 +1257,14 @@ export function signatureChips(entries, limit = SIGNATURE_VIEW_LIMIT) {
     const chip = { name, core }
     const label = formLabel(entry.form)
     if (label) chip.form = label
+    if (entry.template) chip.learnedLayers = entry.template.v3?.layers.length || 0
+    if (entry.edition) Object.assign(chip, { edition: entry.edition, sense: entry.sense, rhythm: entry.motion?.rhythm })
     chips.push(chip)
     if (chips.length >= max) break
   }
   return chips
 }
+// END shared chips
 
 /** Marker prefix for a streaming (unterminated) expression in the canvas feed. */
 export const PARTIAL_MARK = '\u0002'
@@ -862,7 +1275,7 @@ export const PARTIAL_MARK = '\u0002'
  */
 export function extractPartialCanvas(text) {
   if (typeof text !== 'string' || text.length === 0) return null
-  const match = /^ {0,3}```canvas[^\n]*\n([\s\S]*)$/m.exec(text)
+  const match = /^ {0,3}```canvas[ \t]*\r?\n([\s\S]*)$/m.exec(text)
   if (!match) return null
   const body = match[1]
   if (/^ {0,3}```/m.test(body)) return null
@@ -875,6 +1288,8 @@ export function extractPartialCanvas(text) {
  */
 export function parsePartialMood(code) {
   if (typeof code !== 'string' || code.trim().length === 0) return null
+  const kind = /"kind"\s*:\s*"([^"]+)"/.exec(code)
+  if (kind && kind[1] !== 'mood') return null
   const nameMatch = /"name"\s*:\s*"([^"\\]{1,40})"/.exec(code)
   const intensityMatch = /"intensity"\s*:\s*(-?\d+(?:\.\d+)?)/.exec(code)
   const formMatch = /"form"\s*:\s*"([a-z]+)"/.exec(code)
@@ -899,7 +1314,8 @@ export function parsePartialMood(code) {
   if (palette.core || palette.base || palette.tone) partial.palette = palette
   return partial
 }
-/** Move focus between the timeline dots without changing the replay target. */export function nextDotTurn(turns, currentTurn, direction) {
+/** Move focus between the timeline dots without changing the replay target. */
+export function nextDotTurn(turns, currentTurn, direction) {
   if (!Array.isArray(turns) || turns.length === 0) return null
   const index = turns.indexOf(currentTurn)
   if (index < 0) return turns[0]
@@ -947,7 +1363,6 @@ export function timelineRowRects(options = {}) {
   const gap = options.gap ?? layout.stackGap
   const hintHeight = options.hasHint === false ? 0 : (options.hintHeight ?? layout.hintReservedHeight)
   const dotHeight = options.dotCount > 0 ? (options.dotHitSize ?? layout.dotHitSize) : 0
-  const controlsHeight = options.hasControls === false ? 0 : (options.controlsHeight ?? 22)
   const rows = []
   let cursor = options.bottomOffset ?? layout.bottomOffset
   const push = (id, height) => {
@@ -955,7 +1370,6 @@ export function timelineRowRects(options = {}) {
     rows.push({ id, bottom: cursor, top: cursor + height, height })
     cursor += height + gap
   }
-  push('controls', controlsHeight)
   push('dots', dotHeight)
   push('hint', hintHeight)
   return rows
@@ -1013,9 +1427,7 @@ export function targetFrom(model) {
     rot: nebula.pattern === 'streak' ? -16 : 0,
     intensity,
     pattern: nebula.pattern,
-    pulseSpeed: (orb.pulse === 'flicker' ? 5.2 : orb.pulse === 'steady' ? 0.5 : 2.2) * motion.speed,
-    pulseAmp: (orb.pulse === 'steady' ? 0.012 : orb.pulse === 'flicker' ? 0.05 : 0.03 * (0.5 + intensity))
-      * (0.5 + motion.amplitude),
+    ...pulseTarget(motion, orb, intensity),
     spin: (12 - intensity * 4) * motion.speed,
     style: transition.style,
     speed: transition.speed,
